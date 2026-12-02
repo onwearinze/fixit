@@ -66,7 +66,16 @@ export default function App(){
     ? 'GPS coordinates captured and submitted. State and community matching still require automatic boundary verification.'
     : 'Locality request submitted for manual review. GPS was unavailable.');
   }catch(error){
-   flash(error instanceof Error?error.message:'Could not submit locality request.');
+   const dbError = error && typeof error === 'object'
+    ? error as {message?:unknown;code?:unknown;details?:unknown;hint?:unknown}
+    : null;
+   const message = typeof dbError?.message === 'string'
+    ? dbError.message
+    : error instanceof Error ? error.message : 'Unknown submission error.';
+   const code = typeof dbError?.code === 'string' ? dbError.code : '';
+   const details = typeof dbError?.details === 'string' ? dbError.details : '';
+   const hint = typeof dbError?.hint === 'string' ? dbError.hint : '';
+   flash([message,code,details,hint].filter(Boolean).join(' · '));
   }finally{
    setLocalityBusy(false);
   }
