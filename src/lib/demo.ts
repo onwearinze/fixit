@@ -1,0 +1,7 @@
+import type {Need} from '../types';
+const now = Date.now();
+export const demoNeeds:Need[] = [
+{id:'demo-1',title:'Reliable clean water for Umuogudu community',description:'Residents report that the community borehole has been non-functional for several months. Families travel a long distance to access water.',category:'Water & Sanitation',state:'Ebonyi',lga:'Ohaukwu',community:'Umuogudu',people_affected:850,urgency:'high',status:'under_review',created_at:new Date(now-86400000*2).toISOString(),reporter_id:'demo',support_count:84,challenge_count:2,priority_score:78,verification_score:65},
+{id:'demo-2',title:'Desks and roof repairs for community primary school',description:'The school needs additional desks and repairs to a leaking classroom roof before the next rainy season.',category:'Education',state:'Enugu',lga:'Nsukka',community:'Opi',people_affected:210,urgency:'medium',status:'verified',created_at:new Date(now-86400000*5).toISOString(),reporter_id:'demo',support_count:126,challenge_count:1,priority_score:82,verification_score:92},
+{id:'demo-3',title:'Clear blocked drainage around the market',description:'Blocked drains cause flooding around the market during heavy rainfall. The community requests assessment and clearing.',category:'Environment & Waste',state:'Lagos',lga:'Ikeja',community:'Oregun',people_affected:600,urgency:'high',status:'verified_qualified',created_at:new Date(now-86400000*7).toISOString(),reporter_id:'demo',support_count:53,challenge_count:4,priority_score:71,verification_score:80}
+];
