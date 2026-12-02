@@ -53,18 +53,23 @@ export default function App(){
    return;
   }
   try{
-   const {error}=await supabase.rpc('submit_locality_location_request',{
-    p_evidence_note:evidence.trim(),
-    p_latitude:location?.latitude??null,
-    p_longitude:location?.longitude??null,
-    p_accuracy_m:location?.accuracy??null,
-    p_location_captured_at:location?.capturedAt??null
-   });
-   if(error)throw error;
-   await loadProfile(profile.id);
-   flash(location
-    ? 'GPS coordinates captured and submitted. State and community matching still require automatic boundary verification.'
-    : 'Locality request submitted for manual review. GPS was unavailable.');
+  const {data,error}=await supabase.rpc('submit_locality_location_request',{
+ p_evidence_note:evidence.trim(),
+ p_latitude:location?.latitude??null,
+ p_longitude:location?.longitude??null,
+ p_accuracy_m:location?.accuracy??null,
+ p_location_captured_at:location?.capturedAt??null
+});
+if(error)throw error;
+await loadProfile(profile.id);
+
+if(data?.automatic_verification){
+ flash(data.message || 'Your GPS location matched your declared locality. Locality automatically verified.');
+}else if(location){
+ flash(data?.message || 'GPS matched a ward, but it does not match your declared locality. Verification remains pending.');
+}else{
+ flash(data?.message || 'Locality request submitted for manual review. GPS was unavailable.');
+};
   }catch(error){
    const dbError = error && typeof error === 'object'
     ? error as {message?:unknown;code?:unknown;details?:unknown;hint?:unknown}
