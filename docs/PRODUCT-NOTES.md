@@ -15,3 +15,14 @@ The proposed score uses community support (25%), independent verification (25%),
 
 ## National launch strategy
 Make the PWA accessible nationwide, while clearly publishing where verification and intervention partners are operational. Expand field capacity in phases. Do not imply that every locality has an active FixIt officer.
+
+## Democratic voting and public-issue research
+- Voting is a separate workspace from community-needs reports.
+- Administrators can create presidential mock-election polls and public-issue polls, add ballot choices, schedule opening and closing times, and publish or cancel polls.
+- Presidential mock elections are national polls. Participation requires a signed-in account with a FixIt-verified locality.
+- Public-issue polls may be scoped to a community, LGA, state or the nation. The server checks the verified profile locality against the poll scope before accepting a ballot.
+- Each verified account may cast one ballot per poll. A database uniqueness constraint is the final enforcement point; client-side button disabling is only a convenience.
+- Ballots are not directly readable by users. Results are returned as aggregate counts after a poll closes; administrators may inspect aggregates while a poll is running.
+- Optional gender is stored separately from the public-readable profile. It is never used for locality verification or voting eligibility.
+- Results can include candidate/option totals and gender, state and LGA distributions. Demographic groups with fewer than five ballots are suppressed in the breakdowns to reduce re-identification risk.
+- The current account-level uniqueness rule does not by itself stop one person from creating multiple accounts. Layered device and network abuse controls remain a pre-launch workstream; IP data should be hashed server-side, short-lived and never treated as conclusive proof of identity.
