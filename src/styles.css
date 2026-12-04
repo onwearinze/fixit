@@ -63,3 +63,6 @@
 .milestone-progress-form button{justify-self:start}
 .photo-crop-window{position:relative}
 .photo-crop-window img{position:absolute;max-width:none;object-fit:fill}
+
+/* OAuth and account setup */
+.oauth-entry{display:grid;gap:12px;margin:0 0 17px}.btn-google{min-height:46px;background:#fff;color:#26352c;border:1px solid #dfe6df;box-shadow:0 1px 2px #183e3008;font-size:12px}.btn-google:hover{background:#f8faf8;border-color:#cbd9cd}.btn-google svg{width:18px;height:18px;flex:0 0 18px}.oauth-divider{display:flex;align-items:center;gap:11px;color:#9aa49c;font-size:10px}.oauth-divider span{height:1px;background:#e8ede8;flex:1}.auth-modal .locality-signup-warning{margin-bottom:15px}.auth-modal .form-actions{margin-top:3px}@media(max-width:480px){.oauth-entry{gap:10px}.btn-google{min-height:48px}.auth-modal h2{font-size:22px}}
