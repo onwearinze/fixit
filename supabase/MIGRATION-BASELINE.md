@@ -36,6 +36,9 @@ The production ledger was checked directly on 4 December 2026. It contains the f
 | 20261204043115 | use_existing_need_milestone_tables |
 | 20261204043206 | remove_unused_government_storage_policies |
 | 20261204043253 | use_invoker_for_public_search_and_geography |
+| 20261204054445 | fix_locality_verification_state_only_auto_approval |
+| 20261204062313 | lga_fallback_verification_and_admin_deletion_controls |
+| 20261204062522 | lga_fallback_point_match_with_boundary_margin |
 
 ## Migration-source recovery status
 
@@ -60,3 +63,12 @@ Older archived migrations in `docs/migration-archive/` may describe overlapping 
 - The new `report_milestones` table created during initial reconciliation was empty and was dropped. The redundant storage policies created for unused buckets were removed. Empty bucket records may remain; application code uses the existing `govrep-applications`, `govrep-claim-evidence` and `report-milestone-evidence` buckets.
 - `get_poll_results` enforces participant-only access and the 20-ballot threshold. Individual ballots remain private.
 - Search and official geography selector RPCs use `SECURITY INVOKER` and the existing public-read RLS policies.
+
+
+## LGA verification and admin deletion
+
+- Profiles now distinguish `community`, `lga`, and `none` verification levels. LGA-verified users may vote in national, state and matching-LGA polls, but not community polls.
+- Community auto-verification requires a fresh GPS fix with accuracy <=100m and an exact declared ward match. LGA fallback accepts fresh GPS accuracy <=2,500m when the point lies inside the declared LGA and is at least 100m or 10% of reported accuracy from the LGA boundary, whichever is greater.
+- Changing the declared state, LGA or community resets locality verification. Staff approvals grant community-level verification.
+- The 4 December 06:23 migration source is a reconstructed snapshot of the deployed changes, not independently proven byte-for-byte identical to the original SQL submitted to Supabase. Do not replay it.
+- Admin-only report and poll deletion RPCs write audit entries. Reports linked to interventions/referrals cannot be deleted. Poll deletion removes ballots and candidates first.
