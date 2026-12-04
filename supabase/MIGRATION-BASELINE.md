@@ -36,15 +36,22 @@ The production ledger was checked directly on 4 December 2026. It contains the f
 | 20261204043115 | use_existing_need_milestone_tables |
 | 20261204043206 | remove_unused_government_storage_policies |
 | 20261204043253 | use_invoker_for_public_search_and_geography |
-| 20261204043253 | use_invoker_for_public_search_and_geography |
 
-## Migration-source reconciliation warning
+## Migration-source recovery status
 
-The uploaded package and GitHub `main` originally contained only the three 3 December migrations. The live database has additional applied migration versions from 4 December (40907 through 41926) whose original SQL files are not present in the uploaded package or current repository snapshot. Their live schema and function behaviour were inspected directly; the missing historical SQL has not been reconstructed or fabricated here.
+Eleven December 4 migration SQL sources have been recovered from the earlier archived release package `fixit-2026-12-04-release.zip` and restored by the accompanying recovery package. Their SQL bytes are preserved. No SQL was executed against Supabase during recovery.
 
-The migration files included here cover the 4 December changes made during this work, matching their production version IDs. The earlier live migrations (40907–41926) remain an incomplete local history until their exact SQL source is recovered.
+The archive named the locality-normalisation source `20261204041922_normalize_profile_locality_comparisons.sql`, while the live ledger records version `20261204041926` with the same migration name. The SQL bytes are unchanged and the recovered file is named to match the authoritative live ledger version (`20261204041926_normalize_profile_locality_comparisons.sql`). The deployed `validate_profile_geography()` and `update_my_profile(text,text,text,text)` definitions were compared with the recovered SQL and match in substantive logic and behaviour. The original filename/version discrepancy is documented in `docs/MIGRATION-SOURCE-RECOVERY-2026-12-04.md`; this is not proof of byte-for-byte identity with the SQL originally submitted to Supabase.
 
-**Do not run `supabase db push`, `supabase migration up`, `supabase db reset`, or automated schema deployment from this partial history.** First recover the missing SQL for the existing live migrations and reconcile the complete history. The GitHub Actions workflow deploys the frontend only and does not run database migrations.
+Three live 3 December migration entries remain without their exact SQL source in the available repository snapshots and release archives:
+
+- `20261203031134_fixit_frontend_profile_avatar_and_site_content_permissions`
+- `20261203165445_account_deletion_anonymize_profile_references`
+- `20261203165531_include_share_token_in_needs_metrics_view`
+
+Older archived migrations in `docs/migration-archive/` may describe overlapping functionality, but they are not substitutes for these exact production migration sources. The migration history therefore remains incomplete until those three exact SQL sources are recovered and the full ledger is audited.
+
+**Do not run `supabase db push`, `supabase migration up`, `supabase db reset`, or automated database migration deployment.** The live database already records the recovered migrations as applied. Recover the three remaining 3 December SQL sources and complete the full history audit before considering any migration tooling.
 
 ## Important live schema decisions
 
