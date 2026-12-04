@@ -44,3 +44,22 @@
 
 /* Residence guidance, privacy pages and essential-storage notice */
 .locality-signup-warning{background:#fff7e8;border:1px solid #ead7ad;border-radius:10px;padding:13px 14px;margin:0 0 15px;color:#705a32;font-size:11px;line-height:1.65}.locality-signup-warning b{display:block;color:#72511d;margin-bottom:5px;font-size:12px}.locality-signup-warning p{margin:5px 0}.policy-page{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;max-width:900px}.policy-page h2{font:800 15px Manrope;color:var(--green);margin:23px 0 7px}.policy-page p,.policy-page li{font-size:12px;line-height:1.8;color:#5f6e63}.policy-page ul{padding-left:22px}.policy-page li{margin:5px 0}.footer button{border:0;background:none;color:#748278;font-size:10px;cursor:pointer}.inline-policy{border:0;background:none;color:var(--green);text-decoration:underline;padding:0;font-size:inherit;cursor:pointer}.cookie-banner{position:fixed;z-index:45;left:18px;right:18px;bottom:16px;max-width:900px;margin:auto;background:#fff;border:1px solid #dce6dc;border-radius:13px;box-shadow:0 12px 45px #122d1e26;padding:15px 17px;display:flex;align-items:center;justify-content:space-between;gap:18px}.cookie-banner b{font:800 13px Manrope;color:var(--green)}.cookie-banner p{font-size:10px;line-height:1.6;color:#758278;margin:4px 0 0}.cookie-banner>div:last-child{display:flex;gap:8px;flex-shrink:0}.cookie-banner .btn{white-space:nowrap}@media(max-width:600px){.cookie-banner{left:10px;right:10px;bottom:10px;display:block;padding:13px}.cookie-banner>div:last-child{margin-top:10px}.cookie-banner .btn{flex:1}.policy-page{padding:18px}.policy-page p,.policy-page li{font-size:11px}}
+
+/* Accountability, locality selectors and evidence presentation */
+.need-evidence-gallery{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.need-evidence-gallery a{display:block;width:112px;height:92px;border-radius:10px;overflow:hidden;background:#edf2ed}
+.need-evidence-gallery img{width:100%;height:100%;object-fit:cover}
+.inline-check{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:9px;margin:12px 0}
+.inline-check input{width:18px;height:18px;accent-color:var(--green)}
+.govrep-claims,.govrep-apply{margin-top:18px}
+.govrep-claims .admin-row,.milestone-editor{align-items:flex-start}
+.govrep-claims .admin-row>div:first-child,.milestone-editor>div:first-child{min-width:0;flex:1}
+.govrep-claims .admin-row a,.need-milestone a{display:inline-block;margin:5px 10px 0 0;font-size:11px;color:var(--green)}
+.milestone-update{margin:10px 0 0;padding:10px 12px;border-left:3px solid #d8e5d9;background:#f7faf7;border-radius:0 8px 8px 0}
+.milestone-update p{margin:5px 0;font-size:12px;line-height:1.55}
+.milestone-editor{display:flex;gap:12px;flex-wrap:wrap}
+.milestone-editor input,.milestone-editor textarea{width:100%;margin:4px 0}
+.milestone-progress-form{display:grid;gap:8px;margin:12px 0;padding:12px;background:#f7faf7;border-radius:10px}
+.milestone-progress-form button{justify-self:start}
+.photo-crop-window{position:relative}
+.photo-crop-window img{position:absolute;max-width:none;object-fit:fill}
