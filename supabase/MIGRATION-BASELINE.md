@@ -1,4 +1,4 @@
-# FixIt production migration baseline — 4 December 2026
+# FixIt production migration baseline — 6 December 2026
 
 ## Production project
 
@@ -8,7 +8,7 @@
 
 ## Live migration ledger
 
-The production ledger was checked directly on 4 December 2026. It contains the following entries:
+The production ledger was checked directly on 6 December 2026. It contains 37 entries:
 
 | Version | Recorded migration |
 |---|---|
@@ -39,6 +39,16 @@ The production ledger was checked directly on 4 December 2026. It contains the f
 | 20261204054445 | fix_locality_verification_state_only_auto_approval |
 | 20261204062313 | lga_fallback_verification_and_admin_deletion_controls |
 | 20261204062522 | lga_fallback_point_match_with_boundary_margin |
+| 20261204064130 | allow_lga_and_community_gps_verification_results |
+| 20261204160021 | google_oauth_profile_name_fallback |
+| 20261204204348 | allow_oauth_signup_without_locality |
+| 20261204222437 | community_accountability_points_notifications_admin |
+| 20261205004836 | fixit_public_badge_privacy_and_rls_hardening |
+| 20261206020045 | add_fixit_volunteer_role |
+| 20261206020106 | fixit_volunteer_programme_and_live_ballot_features |
+| 20261206020249 | fixit_volunteer_resignation_and_locality_guard |
+| 20261206020309 | fixit_private_profile_photo_storage |
+| 20261206020558 | fixit_private_user_profile_visibility |
 
 ## Migration-source recovery status
 
@@ -72,3 +82,33 @@ Older archived migrations in `docs/migration-archive/` may describe overlapping 
 - Changing the declared state, LGA or community resets locality verification. Staff approvals grant community-level verification.
 - The 4 December 06:23 migration source is a reconstructed snapshot of the deployed changes, not independently proven byte-for-byte identical to the original SQL submitted to Supabase. Do not replay it.
 - Admin-only report and poll deletion RPCs write audit entries. Reports linked to interventions/referrals cannot be deleted. Poll deletion removes ballots and candidates first.
+
+## Additional migration-source recovery — 5 December 2026
+
+The seven missing source records have now been exported/reconstructed from the live ledger. The final missing source is `20261204222437_community_accountability_points_notifications_admin.sql`. Its 18,772-byte SQL text matches the production ledger's `statements` array joined with two newlines (MD5 `b204dc2d9b8bab2a5b5ef1db727d727b`). This verifies the ledger-exported SQL text, not the original submitted local file bytes. See `docs/MIGRATION-SOURCE-RECOVERY-2026-12-05.md` for the recovery distinction and the six other ledger-derived files.
+
+These files are repository-history recovery only. All corresponding versions are already applied in production. Do not replay them against the live database.
+
+
+## Production migrations applied — 6 December 2026
+
+The following migrations were applied directly to the existing production project after the 5 December public-badge/RLS hardening migration. Their SQL sources are included in this release archive for repository history. **They are already applied; do not replay them.**
+
+| Version | Migration |
+|---|---|
+| 20261206020045 | add_fixit_volunteer_role |
+| 20261206020106 | fixit_volunteer_programme_and_live_ballot_features |
+| 20261206020249 | fixit_volunteer_resignation_and_locality_guard |
+| 20261206020309 | fixit_private_profile_photo_storage |
+| 20261206020558 | fixit_private_user_profile_visibility |
+
+These changes add the `volunteer` role, the five-active-volunteer-per-LGA application workflow, one-time rejection, volunteer resignation/revocation, party-logo candidate metadata, per-user randomized pre-vote ballot ordering, post-vote vote-ranked ordering, participant-only aggregate results after the 20-ballot threshold, and private profile-photo storage.
+
+The profile-photo bucket is now private. `profiles.avatar_url` stores an owner-scoped storage path rather than a public URL. The frontend must create short-lived signed URLs for the signed-in user's own profile photo. The `profiles` SELECT policy now permits only the profile owner and administrators to read profile rows.
+
+Existing profile-photo objects remain in the bucket; their paths were migrated in `profiles.avatar_url`. No photo objects were deleted.
+
+
+## 6 December 2026 — admin-managed donations
+
+- `20261206043000_fixit_admin_managed_donations.sql` — creates RLS-protected admin-managed public donation methods. Apply this migration to production before deploying the matching frontend.

@@ -73,3 +73,66 @@
 
 /* FixIt admin operations */
 .admin-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.admin-filter-grid label{display:grid;gap:5px;font-size:10px;font-weight:700;color:var(--muted)}.admin-filter-grid input,.admin-filter-grid select,.bulk-toolbar select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;color:var(--ink);font:inherit}.admin-ops-stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.admin-ops-stats span{background:#f5f8f4;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:9px;color:var(--muted)}.admin-ops-stats b{color:var(--ink);font-size:13px;margin-right:4px}.bulk-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px;background:#f7faf6;border:1px solid var(--line);border-radius:9px;margin:12px 0}.bulk-toolbar label{display:flex;align-items:center;gap:6px;font-size:10px;margin-right:auto}.bulk-toolbar button,.admin-actions button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 10px;color:var(--green);font-size:10px;font-weight:800}.bulk-toolbar button:disabled{opacity:.45}.admin-op-report{flex:1;min-width:0}.admin-op-support{font-size:9px;color:var(--muted);white-space:nowrap}.admin-row>input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;accent-color:var(--green)}.admin-ops .admin-row{align-items:center}@media(max-width:650px){.admin-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bulk-toolbar{align-items:stretch}.bulk-toolbar select,.bulk-toolbar button{flex:1;min-width:130px}}@media(max-width:400px){.admin-filter-grid{grid-template-columns:1fr}}
+
+/* FixIt 9ja finishing palette: 80% neutral, 15% green, 5% warm accents */
+:root{--green:#174d3a;--green2:#477e61;--mint:#e7f0e8;--orange:#f28a35;--ink:#1b2b25;--muted:#75827b;--line:#e4eae4;background:#f4f5f1}
+body{background:#f4f5f1}
+.footer{background:#174d3a;color:#fff;border-top:0;padding:24px max(calc((100vw - 1320px)/2),28px);min-height:82px}
+.footer b{color:#ff963f;font-weight:800}
+.footer button{color:#fff}
+.footer button:hover{color:#ffd36b}
+.footer .footer-donate{display:inline-flex;align-items:center;gap:7px;background:#f28a35;color:#173c2e;padding:10px 16px;border-radius:9px;font-weight:800}
+.footer .footer-donate:hover{background:#ffd36b;color:#173c2e}
+.avatar{overflow:hidden;display:grid;place-items:center;padding:0}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.need-card-image{display:block;width:100%;height:190px;padding:0;margin:10px 0 12px;border:0;border-radius:11px;overflow:hidden;background:#e8eee8}
+.need-card-image img{width:100%;height:100%;object-fit:cover;display:block}
+.party-logo{width:42px;height:42px;object-fit:contain;flex:0 0 42px;border-radius:8px;background:#fff;border:1px solid var(--line);padding:4px}
+.voting-choice{display:flex;align-items:center;gap:12px}
+.voting-choice>div{flex:1}
+.voting-result-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.voting-result-head b{flex:1}
+.voting-result-head span{font-weight:800;color:var(--green)}
+.voting-bar{height:10px;border-radius:20px;background:#edf1eb;overflow:hidden;margin:5px 0 8px}
+.voting-bar span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#174d3a,#76a987)}
+.voting-result-row:nth-child(2n) .voting-bar span{background:linear-gradient(90deg,#e78a37,#f4c45b)}
+.home-polls{margin:24px 0 30px}
+.home-poll-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.home-poll-card,.volunteer-panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;display:grid;gap:9px}
+.home-poll-card h3,.volunteer-panel h3{font:800 14px Manrope;margin:0;color:var(--ink)}
+.home-poll-card p,.volunteer-panel p{font-size:11px;line-height:1.65;color:#748078;margin:0}
+.home-poll-card small{font-size:9px;color:#87938b}
+.home-poll-card .btn{justify-self:start}
+.volunteer-panel{margin:14px 0;text-align:left}
+.volunteer-panel .report-form{display:grid;gap:10px}
+.volunteer-motivation{font-size:10px;line-height:1.6;color:#65736a;max-width:500px}
+.donate-modal{max-width:480px}
+.donation-wallet-empty{display:grid;gap:9px;background:#f3f6f1;border:1px solid var(--line);border-radius:11px;padding:18px;color:var(--green)}
+.donation-wallet-empty small{font-size:10px;line-height:1.6;color:#718076}
+@media(max-width:760px){.footer{padding:20px 15px}.home-poll-grid{grid-template-columns:1fr}.need-card-image{height:170px}}
+
+.donation-wallet-list{display:grid;gap:10px}
+.donation-wallet{display:grid;gap:8px;padding:13px;background:#f5f7f3;border:1px solid var(--line);border-radius:10px}
+.donation-wallet>div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.donation-wallet b{font-size:12px;color:var(--green)}
+.donation-wallet small{font-size:10px;color:var(--muted)}
+.donation-wallet code{display:block;overflow-wrap:anywhere;font-size:10px;color:var(--ink);padding:9px;background:#fff;border:1px solid var(--line);border-radius:7px}
+.donation-wallet .btn{justify-self:start}
+
+/* Final hierarchy and responsive overlap refinements */
+@media(min-width:761px) and (max-width:1050px){.hero-art{width:220px;right:8px;opacity:.28}.hero-copy{max-width:62%}.hero h1{font-size:clamp(34px,4.4vw,46px)}.hero-copy p{max-width:390px}}
+.footer{max-width:none;width:100%;margin:0}
+.nav-item.active{box-shadow:inset 3px 0 0 var(--orange)}
+.nav-item:hover{transition:background .16s,color .16s}
+.stat-card:nth-child(2) .stat-icon{background:#fff4e3;color:#a66a22}
+.stat-card:nth-child(3) .stat-icon{background:#e5f1e7;color:#2f7049}
+.stat-card:nth-child(4) .stat-icon{background:#f6f0df;color:#8a7131}
+.category-tag{background:#edf3ed;color:#42694e}
+.status-pill.pending{background:#fff4df;color:#95651c}
+.status-pill.verified{background:#e5f2e7;color:#246b43}
+.status-pill.rejected{background:#fae9e7;color:#a9443b}
+.bottom-cta{background:#eaf2e9;border:1px solid #e0ebe0}
+.empty-icon,.impact-icon{background:#e8f1e8}
+
+/* Admin-managed donation information */
+.donation-admin{margin-top:18px}.donation-admin-list{display:grid;gap:8px}.donation-editor{display:grid;gap:12px;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f7f8f5}.donation-editor h4{margin:0;color:var(--green)}.donation-editor .form-field{display:grid;gap:6px;font-size:12px}.donation-editor input,.donation-editor select,.donation-editor textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;color:var(--ink);font:inherit}.donation-editor .form-check{display:flex;align-items:center;gap:9px;font-size:12px}.donation-editor .form-check input{width:auto}.donation-admin .admin-row small{overflow-wrap:anywhere}.donation-admin .admin-row .status-pill{display:inline-flex;margin-top:6px}
