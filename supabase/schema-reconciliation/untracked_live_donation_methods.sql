@@ -1,3 +1,6 @@
+-- Live schema object found in production but absent from supabase_migrations.schema_migrations.
+-- Retained outside supabase/migrations to avoid falsely claiming this is an applied migration.
+
 -- Admin-managed public donation methods. Safe to apply once through the normal migration workflow.
 create table if not exists public.donation_methods (
   id uuid primary key default gen_random_uuid(),
