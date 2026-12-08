@@ -120,3 +120,14 @@ docs/                Product, operations and launch documentation
 ## Licence
 
 Copyright © FixIt Foundation. Choose and add an open-source licence only after confirming the Foundation's ownership and intended reuse policy.
+
+## Rewards and admin-security development release
+
+The source includes a development-only rewards/profile and admin-security framework. Read `docs/REWARDS-AND-ADMIN-SECURITY-DEV-RELEASE.md` before using it. The new SQL migration is forward-only and has **not** been applied to Supabase. Do not deploy this source until a clean dependency install, typecheck, production build, migration review and acceptance testing have completed.
+
+
+## Rewards and administrator security development work
+
+The development branch now includes a rewards profile, opaque public FixIt IDs, qualifying-points calculations, idempotent internal points transfers (disabled by default), four-digit PIN setup/verification, TOTP administrator MFA, AAL2-gated admin RLS policies, feature-switch readiness checks, and audit history. The Solana token implementation is deliberately excluded. See `docs/REWARDS-AND-ADMIN-SECURITY-DEV-RELEASE.md` for scope, migration order, limitations and release checks.
+
+This source package is not a production deployment. Do not apply its new Supabase migrations or push it until the migration review, clean dependency install, typecheck, build and security tests have passed.

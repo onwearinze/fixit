@@ -26,3 +26,23 @@ Make the PWA accessible nationwide, while clearly publishing where verification 
 - Optional gender is stored separately from the public-readable profile. It is never used for locality verification or voting eligibility.
 - Results can include candidate/option totals and gender, state and LGA distributions. Demographic groups with fewer than five ballots are suppressed in the breakdowns to reduce re-identification risk.
 - The current account-level uniqueness rule does not by itself stop one person from creating multiple accounts. Layered device and network abuse controls remain a pre-launch workstream; IP data should be hashed server-side, short-lived and never treated as conclusive proof of identity.
+
+
+## Public search and locality-aware reports
+- Visitors and signed-in users can search reports by issue, description, location and category, and search published voting exercises by title, subject and location.
+- Report locations must include a state and LGA. A ward/community is required for a community report and omitted for an LGA-wide report; state-only reports are not valid.
+- State → LGA → ward/community selectors are populated from the official Nigerian locality boundary tables. The database validates state/LGA and ward/LGA consistency independently of the client.
+
+## Government representatives
+- A locality-verified Concerned Citizen may apply for the `govrep` role, providing WhatsApp contact, state, government body, designation, optional official email, explanation and supporting documents.
+- Admins approve, reject or revoke applications. Application documents are private and available to the applicant and admins only.
+- Approved representatives may submit a government status claim and supporting public evidence only for reports in their approved state. They cannot edit the underlying report.
+- Locality-verified users may assess each claim as True, False or No evidence. Individual assessments are private; the public sees aggregate counts.
+
+## Report milestones
+- Admins manage report milestones and publish dated progress updates with evidence. Public report pages show the milestone timeline and supporting evidence.
+- The existing `need_milestones` and `need_milestone_updates` tables are authoritative; do not create parallel milestone tables.
+
+## Poll results visibility
+- Individual ballots remain private. Results are visible to an administrator or to a participant who has voted once the poll has at least 20 ballots.
+- Participants who have not voted cannot view results. The frontend checks for newly unlocked results automatically while the poll is open.
