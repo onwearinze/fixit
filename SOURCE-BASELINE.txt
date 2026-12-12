@@ -1,0 +1,9 @@
+This release is built from the uploaded live-source archive:
+FixIt-Live-Source-Fresh-2026-12-12.zip
+
+Original live/main commit recorded in the source inspection:
+2774e7334d1acd78e12319cdcc6595392748425c
+
+The package preserves the live application baseline and applies the changes
+listed in RELEASE-NOTES-2026-12-12.md. No GitHub main branch or live website
+was modified while preparing this archive.
