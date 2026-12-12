@@ -7,6 +7,7 @@ import {DonationManagement} from './components/DonationManagement';
 import type {Need,Profile,VoteType} from './types';
 import {CommunityProfile,PublicBadge,ReportStatusHistory,ReferralAdminQueue} from './components/CommunityAccountability';
 import {WithdrawalPinSetup} from './components/WithdrawalPinSetup';
+import {PushNotificationSettings} from './components/PushNotificationSettings';
 import {AdminOperations} from './components/AdminOperations';
 import {RewardsAdminControls} from './components/RewardsAdminControls';
 import {PointsTransferAdmin} from './components/PointsTransferAdmin';
@@ -396,7 +397,7 @@ async function castVote(n:Need,type:VoteType){if(!profile){setAuthOpen(true);ret
     <div className="profile-account-grid">
      <div className="profile-account-card"><h4>Personal information</h4><div className="profile-account-row"><span>Gender</span><b>{profile.gender?(profile.gender==='prefer_not_to_say'?'Prefer not to say':profile.gender==='male'?'Male':'Female'):'Not provided'}</b><button className="btn btn-outline btn-small" onClick={editGender}>Update</button></div><div className="profile-account-row"><span>Account role</span><b>{profile.role==='user'?'Concerned Citizen':profile.role==='govrep'?'Government Representative':profile.role==='volunteer'?'Volunteer':profile.role}</b></div><div className="profile-account-row"><span>Voting eligibility</span><b>{!profile.locality_verified?'Not yet eligible':profile.locality_verification_level==='lga'?'LGA and wider polls':'Verified community polls'}</b></div></div>
      <div className="profile-account-card"><h4>Locality verification</h4><p>{profile.locality_verified?'Your locality has been verified.':'Verify your residence to participate in location-based voting and community activities.'}</p>{!profile.locality_verified&&<button className="btn btn-primary btn-small" onClick={requestLocality} disabled={localityBusy}>{localityBusy?'Submitting…':'Request locality verification'}</button>}</div>
-     <div className="profile-account-card"><h4>Membership programmes</h4>{profile.locality_verified&&(profile.role==='user'||profile.role==='volunteer')&&<>{profile.role==='user'&&<GovRepApplyPanel profile={profile} flash={flash}/>}<VolunteerApplyPanel profile={profile} flash={flash}/></>}</div>
+     <PushNotificationSettings userId={profile.id} verified={profile.locality_verified}/><div className="profile-account-card"><h4>Membership programmes</h4>{profile.locality_verified&&(profile.role==='user'||profile.role==='volunteer')&&<>{profile.role==='user'&&<GovRepApplyPanel profile={profile} flash={flash}/>}<VolunteerApplyPanel profile={profile} flash={flash}/></>}</div>
      <div className="profile-account-card"><h4>Security & rewards</h4><WithdrawalPinSetup flash={flash}/><button className="btn btn-outline btn-small" onClick={editProfile}>Edit personal information</button><button className="btn btn-outline btn-small" onClick={signOut}><LogOut size={14}/> Sign out</button><button className="btn btn-outline btn-small danger-outline" onClick={deleteAccount}>Delete my account</button></div>
     </div>
    </section>

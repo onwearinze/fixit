@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import webpush from "npm:web-push@3.6.7";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -13,6 +14,9 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const day = 24 * 60 * 60 * 1000;
+const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY");
+const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY");
+const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:noreply@fixit9ja.org";
 
 async function signature(userId: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -36,7 +40,7 @@ async function sendEmail(userId: string, email: string, type: string, subject: s
 }
 
 function shell(title: string, content: string, unsubscribe?: string) {
-  return `<div style="font-family:Arial,sans-serif;background:#f5f7f4;padding:28px 12px;color:#1d2a22"><div style="max-width:600px;margin:auto;background:#fff;border-radius:14px;padding:28px"><div style="font-weight:700;color:#167348;font-size:20px">FixIt 9ja</div><h2 style="font-size:22px">${title}</h2>${content}<p style="margin-top:28px">9ja is home, let's FixIt.<br><strong>FixIt 9ja</strong></p><hr style="border:0;border-top:1px solid #e5e9e5;margin:24px 0"><small style="color:#66736a">This is a service message, not a promotion. ${unsubscribe ? `<a href="${unsubscribe}">Unsubscribe from participation reminders</a>` : ""}</small></div></div>`;
+  return `<div style="margin:0;background:#f3f6f1;padding:24px 10px;font-family:Arial,sans-serif;color:#203128"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e4eadf;border-radius:14px;overflow:hidden"><div style="background:#176b43;padding:22px 20px;text-align:center"><img src="${SITE}/fixit-logo.png" width="76" height="76" alt="FixIt 9ja" style="display:block;width:76px;height:76px;object-fit:contain;margin:0 auto 9px"><div style="font-size:23px;font-weight:800;color:#fff;letter-spacing:.2px">Let's FixIt, 9ja.</div><div style="height:4px;width:74px;background:#f28c28;margin:14px auto 0;border-radius:4px"></div></div><div style="padding:26px 24px"><h2 style="font-size:22px;line-height:1.3;margin:0 0 18px;color:#173d2a">${title}</h2>${content}<div style="margin-top:30px;padding-top:18px;border-top:1px solid #e7ece5;text-align:center"><div style="font-size:12px;font-weight:700;color:#176b43">Help bring development to the community where you live.</div><div style="font-size:11px;color:#758078;margin-top:8px">FixIt 9ja · 9ja is home, let's FixIt.</div><div style="font-size:10px;color:#879188;margin-top:14px">This is a service message, not a promotion. ${unsubscribe ? `<a style="color:#176b43" href="${unsubscribe}">Unsubscribe from participation reminders</a>` : ""}</div></div></div></div></div>`;
 }
 async function getUsers() {
   const { data, error } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
@@ -49,11 +53,10 @@ async function process() {
   if (stateError) throw stateError;
   const profiles = state.profiles ?? [];
   const engagements = state.engagement ?? [];
-  const pendingIds = new Set(state.pending_locality_user_ids ?? []);
-  const users = await getUsers();
+    const users = await getUsers();
   const byId = new Map(users.map((u: any) => [u.id, u]));
   const engagementById = new Map((engagements ?? []).map((e: any) => [e.user_id, e]));
-  const summary = { locality_reminders: 0, weekly_reminders: 0, inactivity_warnings: 0, skipped: 0, errors: [] as string[] };
+  const summary: any = { locality_reminders: 0, locality_pushes: 0, weekly_reminders: 0, inactivity_warnings: 0, skipped: 0, errors: [] as string[] };
 
   for (const p of profiles ?? []) {
     const authUser = byId.get(p.id);
@@ -64,15 +67,39 @@ async function process() {
     const optedIn = e.engagement_emails_enabled && !e.engagement_unsubscribed_at;
 
     try {
-      if (!p.locality_verified && pendingIds.has(p.id) && optedIn && e.locality_reminder_count < 4 &&
+      if (!p.locality_verified && optedIn && e.locality_reminder_count < 4 &&
           (!e.last_locality_reminder_at || now.getTime() - new Date(e.last_locality_reminder_at).getTime() >= 7 * day)) {
         const n = e.locality_reminder_count + 1;
-        const link = SITE + "/";
+        const link = SITE;
         await sendEmail(p.id, email, "locality_verification_reminder", "Reminder: complete your FixIt locality verification",
-          shell("Complete your locality verification", `<p>Hello ${name},</p><p>Your FixIt 9ja locality verification is still pending. Completing it helps ensure that community reports and participation are tied to the right locality.</p><p><a href="${link}">Continue locality verification</a></p><p>This is reminder ${n} of 4. These reminders stop after the fourth message, when your locality is verified, or if you unsubscribe.</p>`, SITE + "/functions/v1/engagement-emails?unsubscribe=" + p.id + "&sig=" + await signature(p.id)), { reminder_number: n });
+          shell("Complete your locality verification", `<p>Hello ${name},</p><p>Your FixIt 9ja account is not yet locality verified. Verification helps ensure that location-based participation reflects the community where you live.</p><h3 style="color:#176b43">How to complete verification</h3><ol><li><strong>Sign in</strong> at <a href="${link}">fixit9ja.org</a>.</li><li>Open <strong>My profile</strong> and check that your state, LGA and community accurately describe your residence.</li><li>Select <strong>Request locality verification</strong>.</li><li>When prompted, allow your browser to access your device location. For automatic matching, be physically present in the locality you declared and enable your device's location service.</li><li>Submit the request. If automatic matching is unsuccessful, FixIt may send it for administrative review.</li><li>Return to your profile to check whether it shows <strong>Community verified</strong> or <strong>LGA verified</strong>.</li></ol><p><strong>Location tip:</strong> If the location check fails, enable precise location, check your internet connection, make sure your browser has location permission, and retry while within your declared locality. Do not select a locality where you do not live.</p><p><a style="display:inline-block;background:#176b43;color:#fff;text-decoration:none;padding:12px 18px;border-radius:7px;font-weight:700" href="${link}/#profile">Open FixIt and verify my locality</a></p><p style="font-size:12px;color:#65736a">This is reminder ${n} of 4. Reminders stop when your locality is verified, after the fourth reminder, or if you unsubscribe from participation reminders.</p>`, SITE + "/functions/v1/engagement-emails?unsubscribe=" + p.id + "&sig=" + await signature(p.id)), { reminder_number: n });
         const { error } = await db.rpc("engagement_update_user", { p_user_id: p.id, p_patch: { locality_reminder_count: n, last_locality_reminder_at: now.toISOString() } });
         if (error) throw error;
         summary.locality_reminders++;
+      }
+
+      if (!p.locality_verified && VAPID_PUBLIC && VAPID_PRIVATE && (e.locality_push_count ?? 0) < 4 &&
+          (!e.last_locality_push_at || now.getTime() - new Date(e.last_locality_push_at).getTime() >= 7 * day)) {
+        webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+        const { data: subscriptions, error: subError } = await db.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("user_id", p.id);
+        if (subError) throw subError;
+        let delivered = 0;
+        for (const sub of subscriptions ?? []) {
+          try {
+            await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ title: "Your community needs your voice", body: "Complete your FixIt locality verification. Tap for a step-by-step guide.", url: SITE + "/#profile", tag: "fixit-locality-verification" }));
+            delivered++;
+          } catch (pushError: any) {
+            if (pushError?.statusCode === 404 || pushError?.statusCode === 410) await db.from("push_subscriptions").delete().eq("id", sub.id);
+            else console.error("Push delivery failed", p.id, pushError);
+          }
+        }
+        if (delivered > 0) {
+          const nextCount = (e.locality_push_count ?? 0) + 1;
+          const { error } = await db.rpc("engagement_update_user", { p_user_id: p.id, p_patch: { locality_push_count: nextCount, last_locality_push_at: now.toISOString() } });
+          if (error) throw error;
+          e.locality_push_count = nextCount; e.last_locality_push_at = now.toISOString();
+          summary.locality_pushes = (summary.locality_pushes ?? 0) + delivered;
+        }
       }
 
       if (p.locality_verified && optedIn &&
