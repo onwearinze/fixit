@@ -1,7 +1,7 @@
 -- FixIt 9ja: qualify referrals based on current verified state, enforce AAL2
 -- for administrator database mutations, and keep the behavior path-independent.
 
-CREATE OR REPLACE FUNCTION public.fixit_qualify_referral_for_user(p_referred_user_id uuid)
+CREATE OR REPLACE FUNCTION public.fixit_qualify_referral_for_user(p_user_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -12,7 +12,7 @@ DECLARE
   v_referral public.fixit_referrals%ROWTYPE;
   v_changed integer;
 BEGIN
-  SELECT * INTO v_profile FROM public.profiles WHERE id = p_referred_user_id;
+  SELECT * INTO v_profile FROM public.profiles WHERE id = p_user_id;
   IF NOT FOUND OR v_profile.locality_verified IS DISTINCT FROM TRUE
      OR COALESCE(v_profile.locality_verification_level,'') NOT IN ('lga','community') THEN
     RETURN;
@@ -20,7 +20,7 @@ BEGIN
 
   SELECT * INTO v_referral
   FROM public.fixit_referrals
-  WHERE referred_user_id = p_referred_user_id AND status = 'pending'
+  WHERE referred_user_id = p_user_id AND status = 'pending'
   ORDER BY created_at
   LIMIT 1
   FOR UPDATE;
@@ -35,7 +35,7 @@ BEGIN
   INSERT INTO public.community_points_ledger
     (user_id,points,event_type,related_user_id,idempotency_key,details)
   VALUES
-    (v_referral.referrer_id,3,'referral_qualified',p_referred_user_id,
+    (v_referral.referrer_id,3,'referral_qualified',p_user_id,
      'referral-qualified:'||v_referral.id::text,
      jsonb_build_object('referral_id',v_referral.id,'referral_code',v_referral.referral_code,
        'qualification_level',v_profile.locality_verification_level,'qualification_source','current_verified_state','permanent',true))

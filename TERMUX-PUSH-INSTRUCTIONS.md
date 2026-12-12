@@ -36,7 +36,7 @@ Only continue to merge/deploy after the typecheck and build both pass and the mi
 
 ## Supabase deployment checklist
 
-- Confirm migrations `20261212110157`, `20261212112221`, and `20261212130000` are applied exactly once.
+- Confirm migrations `20261212110157`, `20261212112221`, and `20261212225412` are applied exactly once.
 - Deploy Edge Functions `welcome-push` and `push-campaign` from their folders.
 - Confirm VAPID secrets are present in Supabase.
 - Test with a non-admin account: enable push, receive welcome notification, and confirm MFA can remain disabled.
@@ -46,4 +46,4 @@ Only continue to merge/deploy after the typecheck and build both pass and the mi
 - Test a push-only announcement at national and local scopes.
 
 ## Daily visit and poll reward migration
-Before building/pushing, apply the new migration `supabase/migrations/20261212140000_fixit_daily_visit_qualifying_rewards.sql` to the linked Supabase project using your established Supabase migration workflow. It adds the daily-visit claim RPC, includes daily visits in qualifying points, and explicitly installs the two-point poll-vote reward. Do not manually award points from the browser; the database enforces one daily award per Africa/Lagos calendar day and one poll award per ballot.
+Before building/pushing, apply the new migration `supabase/migrations/20261212225422_fixit_daily_visit_qualifying_rewards.sql` to the linked Supabase project using your established Supabase migration workflow. It adds the daily-visit claim RPC, includes daily visits in qualifying points, and explicitly installs the two-point poll-vote reward. Do not manually award points from the browser; the database enforces one daily award per Africa/Lagos calendar day and one poll award per ballot.

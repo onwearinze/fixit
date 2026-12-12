@@ -17,7 +17,7 @@ Base: supplied live-source archive `FixIt-Live-Source-Fresh-2026-12-12.zip` (mai
 - `supabase/functions/push-campaign/index.ts`
 - `supabase/migrations/20261212110157_fixit_welcome_push_once.sql`
 - `supabase/migrations/20261212112221_fixit_push_campaigns_and_delivery_history.sql`
-- `supabase/migrations/20261212130000_fixit_referral_admin_mfa_and_push_events.sql`
+- `supabase/migrations/20261212225412_fixit_referral_admin_mfa_and_push_events.sql`
 - `supabase/config.toml`
 
 ## Required Supabase configuration
@@ -40,4 +40,4 @@ Apply the new migrations in chronological order if they are not already present,
 - Daily rewards are issued by `claim_daily_visit_points()` in the database. Repeated page loads, refreshes and retries on the same local day do not award extra points.
 - The qualifying-points calculation includes both `poll_vote` and `daily_visit` ledger events, so these rewards contribute to qualifying totals and badge progression.
 - Frontend calls the daily claim RPC when an authenticated profile becomes available; anonymous visitors do not earn points.
-- Migration source: `supabase/migrations/20261212140000_fixit_daily_visit_qualifying_rewards.sql`.
+- Migration source: `supabase/migrations/20261212225422_fixit_daily_visit_qualifying_rewards.sql`.
