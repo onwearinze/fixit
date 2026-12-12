@@ -1,0 +1,5 @@
+[functions.welcome-push]
+verify_jwt = true
+
+[functions.push-campaign]
+verify_jwt = true
