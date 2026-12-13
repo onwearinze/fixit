@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.push-campaign]
 verify_jwt = true
+
+[functions.announcement-broadcast]
+verify_jwt = false
