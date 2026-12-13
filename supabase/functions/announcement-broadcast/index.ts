@@ -37,7 +37,55 @@ const q=new URL(req.url).searchParams,id=q.get("unsubscribe"),s=q.get("sig");if(
   const {data:a,error:ae}=await db.auth.getUser(token);if(ae||!a.user)return out({error:"Invalid session."},401);
   const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",a.user.id).single();if(pe||p?.role!=="admin")return out({error:"Administrator access required."},403);
   const claims=JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));if(claims.aal!=="aal2")return out({error:"Administrator AAL2 verification required."},403);
-  const b=await req.json().catch(()=>({})),{all,eligible}=await getRecipients();
+  const b=await req.json().catch(()=>({}));
+
+  if(b.action==="diagnose"){
+   if(!resend)return out({
+    success:false,
+    api_key_configured:false,
+    resend_api_reachable:false,
+    sender_domain_verified:false,
+    error:"RESEND_API_KEY is not configured."
+   },200);
+
+   const check=await fetch("https://api.resend.com/domains",{
+    headers:{Authorization:"Bearer "+resend}
+   });
+
+   const payload=await check.json().catch(()=>({}));
+
+   if(!check.ok){
+    console.error("Resend diagnostic failed",{
+     status:check.status,
+     error:payload.message||payload.name||"Unknown Resend error"
+    });
+    return out({
+     success:false,
+     api_key_configured:true,
+     resend_api_reachable:true,
+     sender_domain_verified:false,
+     resend_status:check.status,
+     error:payload.message||payload.name||"Resend rejected the request."
+    },200);
+   }
+
+   const domains=Array.isArray(payload.data)?payload.data:[];
+   const domain=domains.find(
+    (d:any)=>String(d.name||"").toLowerCase()==="fixit9ja.org"
+   );
+
+   return out({
+    success:true,
+    api_key_configured:true,
+    resend_api_reachable:true,
+    sender_domain_found:!!domain,
+    sender_domain_verified:domain?.status==="verified",
+    sender_domain_status:domain?.status??"not_found",
+    sender_domain:"fixit9ja.org"
+   });
+  }
+
+  const {all,eligible}=await getRecipients();
   const {data:logs,error:logsError}=await db.rpc("engagement_get_email_delivery_log",{p_email_type:type});if(logsError)throw logsError;
   const sent=new Set((logs??[]).map((x:any)=>x.user_id)),pending=eligible.filter((x:any)=>!sent.has(x.id));
   if(b.action==="preview")return out({success:true,total_registered_with_email:all.length,eligible_opted_in:eligible.length,opted_out_or_disabled:all.length-eligible.length,already_sent:eligible.length-pending.length,remaining_to_send:pending.length,unverified_eligible:eligible.filter((x:any)=>!x.verified).length,verified_eligible:eligible.filter((x:any)=>x.verified).length,batch_size:50});
