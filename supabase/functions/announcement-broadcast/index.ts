@@ -38,8 +38,8 @@ const q=new URL(req.url).searchParams,id=q.get("unsubscribe"),s=q.get("sig");if(
   const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",a.user.id).single();if(pe||p?.role!=="admin")return out({error:"Administrator access required."},403);
   const claims=JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));if(claims.aal!=="aal2")return out({error:"Administrator AAL2 verification required."},403);
   const b=await req.json().catch(()=>({})),{all,eligible}=await getRecipients();
-  const logs=await db.schema("private").from("email_delivery_log").select("user_id").eq("email_type",type);if(logs.error)throw logs.error;
-  const sent=new Set((logs.data??[]).map((x:any)=>x.user_id)),pending=eligible.filter((x:any)=>!sent.has(x.id));
+  const {data:logs,error:logsError}=await db.rpc("engagement_get_email_delivery_log",{p_email_type:type});if(logsError)throw logsError;
+  const sent=new Set((logs??[]).map((x:any)=>x.user_id)),pending=eligible.filter((x:any)=>!sent.has(x.id));
   if(b.action==="preview")return out({success:true,total_registered_with_email:all.length,eligible_opted_in:eligible.length,opted_out_or_disabled:all.length-eligible.length,already_sent:eligible.length-pending.length,remaining_to_send:pending.length,unverified_eligible:eligible.filter((x:any)=>!x.verified).length,verified_eligible:eligible.filter((x:any)=>x.verified).length,batch_size:50});
   if(b.action!=="send"||b.confirmation!=="SEND FIXIT ANNOUNCEMENT")return out({error:"To send, provide action=send and the exact confirmation phrase."},400);
   if(!resend)return out({error:"RESEND_API_KEY is missing."},503);
