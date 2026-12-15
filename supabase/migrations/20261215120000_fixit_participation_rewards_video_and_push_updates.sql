@@ -66,7 +66,7 @@ begin
     if new.report_mode='outside_verified_locality' then
       if new.community is null then raise exception 'Select the exact community for an outside-locality report.'; end if;
       expected_scope:=case when lower(trim(prof.lga))=lower(trim(new.lga)) then 'lga' else 'state' end;
-      if new.locality_scope<>expected_scope then raise exception 'Outside-locality participation must be '||upper(expected_scope)||'-wide.'; end if;
+      if new.locality_scope<>expected_scope then raise exception 'Outside-locality participation must be %-wide.', upper(expected_scope); end if;
       if prof.locality_verification_level='community' and lower(trim(prof.lga))=lower(trim(new.lga)) and lower(trim(prof.community))=lower(trim(new.community)) then
         raise exception 'This is within your verified community. Select the verified-locality report option.';
       end if;
