@@ -71,3 +71,30 @@ The archive integrity is checked and migration filenames are compared to the liv
 ledger. A successful local frontend build/typecheck has not been established in this
 environment; dependency installation previously timed out. Do not treat this note as
 a claim that a fresh production build passed.
+
+## 15 December 2026 — source archive reconciliation and pending implementation
+
+The 15 December user-supplied source archive is the frontend baseline for the current
+implementation package. Its unchanged `EmailAnnouncementAdmin` blob matches the
+current GitHub `main` source checked at commit
+`8003dd1e1dff93a9f92bca3188e176ad44f006ec`.
+
+Two production migrations already present in the live ledger were absent from the
+uploaded archive and have been restored as source-history snapshots:
+
+- `20261213025350_allow_fixit_service_announcement_email_type.sql`
+- `20261213140920_guard_badge_refresh_during_account_deletion.sql`
+
+They reflect the current production constraint/function definitions and are already
+applied. Do not replay them.
+
+The new migration `20261215120000_fixit_participation_rewards_video_and_push_updates.sql`
+is pending and must be applied once after the matching frontend source reaches `main`.
+It adds admin-managed Vimeo guide metadata/settings, push audience verification filters,
+LGA-to-community daily recheck tracking, locked reward summary fields, state-wide report
+participation, weighted support aggregates, and an automatic push-event queue. The
+matching `process-push-events` Edge Function must be deployed after the migration.
+
+The source package was not deployed to GitHub or Supabase during preparation. Full
+`npm run typecheck` and `npm run build` remain unverified here because `npm ci` timed out;
+run both successfully in Termux before pushing.

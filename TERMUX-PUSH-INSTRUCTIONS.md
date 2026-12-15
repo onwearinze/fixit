@@ -1,49 +1,56 @@
-# Termux: prepare and push the FixIt release
+# Termux: validate and push the 15 December FixIt 9ja implementation
 
-This package is based on the live-source ZIP supplied for this task. Do not overwrite your only working copy. Start from your existing clone of `https://github.com/onwearinze/fixit`.
+The supplied archive is based on the current GitHub `main` source snapshot checked during preparation (latest main commit: `8003dd1e1dff93a9f92bca3188e176ad44f006ec`). Keep your existing `.git`, `.env` files and local work. Do not overwrite a dirty checkout.
 
-1. Download and extract this release ZIP to a temporary folder.
-2. In Termux, enter your existing FixIt Git repository directory.
-3. Run the commands below, changing `ZIP` to the actual path where you downloaded the release archive.
+1. Put `FixIt-9ja-implementation-2026-12-15.zip` in Android Downloads.
+2. Open Termux and run:
 
 ```bash
 pkg update -y && pkg install -y git unzip rsync nodejs-lts
 cd ~/fixit
-ZIP="$HOME/storage/downloads/FixIt-9ja-live-source-updated-2026-12-12.zip"
-TMP="$HOME/fixit-release-stage"
+
+# Stop if your checkout has uncommitted work.
+git status --short
+# If anything is listed, stop and preserve/commit/stash it before continuing.
+
+git switch main
+git pull --ff-only origin main
+
+ZIP="$HOME/storage/downloads/FixIt-9ja-implementation-2026-12-15.zip"
+TMP="$HOME/fixit-implementation-stage"
 rm -rf "$TMP"
 mkdir -p "$TMP"
 unzip -q "$ZIP" -d "$TMP"
 SRC="$TMP/fixit-main"
 test -f "$SRC/package.json" || { echo 'Source folder not found in ZIP'; exit 1; }
 
-git status --short
-# Preserve .git, local .env files and any local uncommitted work.
+# Review what will change before copying.
+diff -qr . "$SRC" --exclude=.git --exclude=node_modules --exclude=dist --exclude=.env --exclude='.env.*' | head -200
+
+# Preserve Git metadata, local environment files and installed dependencies.
 rsync -a --delete --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='.env' --exclude='.env.*' "$SRC/" ./
 
 npm ci
 npm run typecheck
 npm run build
 
-# Create a review branch; this does not push to main.
-git switch -c fixit-release-2026-12-12
+git status --short
 git add -A
-git commit -m "Add welcome and event push, admin AAL2 guard, referral qualification fix"
-git push -u origin fixit-release-2026-12-12
+git commit -m "Implement FixIt participation, rewards, push and video updates"
+git push origin main
 ```
 
-Only continue to merge/deploy after the typecheck and build both pass and the migration/function deployment checklist has been completed. The commands intentionally do not push directly to `main`.
+Do not continue to `git add`/commit/push if either `npm run typecheck` or `npm run build` fails. If `git pull` reports a conflict or non-fast-forward state, stop and share the output rather than forcing a reset.
 
-## Supabase deployment checklist
+## Supabase deployment after the GitHub push
 
-- Confirm migrations `20261212110157`, `20261212112221`, and `20261212225412` are applied exactly once.
-- Deploy Edge Functions `welcome-push` and `push-campaign` from their folders.
-- Confirm VAPID secrets are present in Supabase.
-- Test with a non-admin account: enable push, receive welcome notification, and confirm MFA can remain disabled.
-- Test with an admin account: login must block on authenticator setup/verification; an AAL1 admin database write must fail; an AAL2 admin write must succeed.
-- Test a manual locality approval for a referred user: referrer receives exactly 3 qualified points and referral status becomes qualified.
-- Test publishing a poll and verifying a report: eligible subscribed users in the matching geographic area receive a push.
-- Test a push-only announcement at national and local scopes.
+After confirming the new commit is on `main`, the matching production deployment can proceed in this order:
 
-## Daily visit and poll reward migration
-Before building/pushing, apply the new migration `supabase/migrations/20261212225422_fixit_daily_visit_qualifying_rewards.sql` to the linked Supabase project using your established Supabase migration workflow. It adds the daily-visit claim RPC, includes daily visits in qualifying points, and explicitly installs the two-point poll-vote reward. Do not manually award points from the browser; the database enforces one daily award per Africa/Lagos calendar day and one poll award per ballot.
+1. Apply only `supabase/migrations/20261215120000_fixit_participation_rewards_video_and_push_updates.sql` once. Do not replay older migrations.
+2. Deploy `supabase/functions/push-campaign` to update the admin verification-status audience filter.
+3. Deploy `supabase/functions/process-push-events` with JWT verification disabled at the platform setting; the function itself checks `Authorization: Bearer $FIXIT_ENGAGEMENT_CRON_SECRET`.
+4. Confirm the existing Edge Function secrets `FIXIT_ENGAGEMENT_CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and optional `VAPID_SUBJECT` are present. The migration uses the existing vault secrets `project_url` and `fixit_engagement_cron_token` for the one-minute worker schedule.
+5. Verify the cron job `fixit-push-event-worker` is active and test locality approval/rejection, successful sent/received transfers, a failed transfer attempt, a new referral and a newly qualified referral.
+6. Test the video manager with a Vimeo player embed URL that is allowed to embed on `fixit9ja.org`, then confirm public visitors can play it without signing in to Vimeo.
+
+The two recovered migration files `20261213025350` and `20261213140920` correspond to changes already applied in production. They are included for source-history completeness and must not be applied again.

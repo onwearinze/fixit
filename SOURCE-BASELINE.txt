@@ -1,9 +1,10 @@
-This release is built from the uploaded live-source archive:
-FixIt-Live-Source-Fresh-2026-12-12.zip
+This implementation package is built from the user-supplied source archive:
+FixIt-Live-Backup-12-15-2026.zip
 
-Original live/main commit recorded in the source inspection:
-2774e7334d1acd78e12319cdcc6595392748425c
+The archive passed ZIP integrity verification before extraction. Its unmodified
+EmailAnnouncementAdmin source blob matches GitHub main. The latest GitHub main
+commit checked during preparation was:
+8003dd1e1dff93a9f92bca3188e176ad44f006ec
 
-The package preserves the live application baseline and applies the changes
-listed in RELEASE-NOTES-2026-12-12.md. No GitHub main branch or live website
-was modified while preparing this archive.
+This package does not include node_modules, dist output, credentials, or local .env files.
+See docs/RELEASE-2026-12-15-IMPLEMENTATION.md for included changes and deployment order.
