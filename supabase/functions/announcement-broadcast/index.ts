@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, resend=Deno.env.get("RESEND_API_KEY");
-const site="https://fixit9ja.org", type="fixit_service_announcement_20261213", from="FixIt 9ja <noreply@fixit9ja.org>";
+const site="https://fixit9ja.org", from="FixIt 9ja <noreply@fixit9ja.org>";
 const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
 const out=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{"content-type":"application/json","cache-control":"no-store","access-control-allow-origin":"*","access-control-allow-headers":"authorization, x-client-info, apikey, content-type","access-control-allow-methods":"GET, POST, OPTIONS"}});
 const esc=(x:unknown)=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -25,7 +25,19 @@ function html(name:string,verified:boolean,unsub:string){
 }
 async function allUsers(){const a:any[]=[];for(let page=1;page<=100;page++){const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;a.push(...data.users);if(data.users.length<1000)break;}return a;}
 async function getRecipients(){const {data:s,error}=await db.rpc("engagement_get_state");if(error)throw error;const ps=s?.profiles??[],es=s?.engagement??[],em=new Map(es.map((e:any)=>[e.user_id,e])),us=await allUsers(),um=new Map(us.map((u:any)=>[u.id,u]));const all=ps.map((p:any)=>{const u:any=um.get(p.id),e:any=em.get(p.id);return{id:p.id,email:u?.email,name:p.display_name||"there",verified:!!p.locality_verified,opted:!!e?.engagement_emails_enabled&&!e?.engagement_unsubscribed_at&&!e?.deletion_completed_at,deleted:!!e?.deletion_completed_at};}).filter((x:any)=>x.email&&!x.deleted);return{all,eligible:all.filter((x:any)=>x.opted)};}
-async function sendOne(u:any){if(!resend)throw new Error("RESEND_API_KEY is missing.");const unsub=url+"/functions/v1/announcement-broadcast?unsubscribe="+encodeURIComponent(u.id)+"&sig="+encodeURIComponent(await sig(u.id));const body=html(esc(u.name),u.verified,unsub);const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resend,"Content-Type":"application/json"},body:JSON.stringify({from,to:[u.email],subject:"Important FixIt 9ja Update: Stay Informed, Participate and Earn Rewards",html:body,text:body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),headers:{"List-Unsubscribe":"<"+unsub+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});const p=await r.json().catch(()=>({}));if(!r.ok)throw new Error("Resend rejected: "+JSON.stringify(p));const {error}=await db.rpc("engagement_log_email",{p_user_id:u.id,p_email_type:type,p_provider_message_id:p.id??null,p_metadata:{campaign:type,locality_verified:u.verified}});if(error)throw new Error("Email accepted but logging failed: "+error.message);}
+async function sendOne(u:any,emailType:string,custom:any,campaignVersion:number){
+ if(!resend)throw new Error("RESEND_API_KEY is missing.");
+ const unsub=url+"/functions/v1/announcement-broadcast?unsubscribe="+encodeURIComponent(u.id)+"&sig="+encodeURIComponent(await sig(u.id));
+ const fallback=html(esc(u.name),u.verified,unsub);
+ const body=custom?.body?`<!doctype html><html><body style="font-family:Arial,sans-serif;line-height:1.65;color:#203128"><main style="max-width:620px;margin:auto;padding:24px"><p>Hello ${esc(u.name)},</p>${esc(custom.body).replace(/\r?\n/g,"<br>")}<p><a href="${unsub}">Unsubscribe from participation emails</a></p></main></body></html>`:fallback;
+ const subject=String(custom?.title||"Important FixIt 9ja Update: Stay Informed, Participate and Earn Rewards");
+ const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resend,"Content-Type":"application/json","Idempotency-Key":"fixit-announcement-"+campaignVersion+"-"+u.id},body:JSON.stringify({from,to:[u.email],subject,html:body,text:body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),headers:{"List-Unsubscribe":"<"+unsub+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
+ const p=await r.json().catch(()=>({}));if(!r.ok)throw new Error("Resend rejected: "+JSON.stringify(p));
+ const {error:deliveryError}=await db.from("fixit_email_announcement_deliveries").update({status:"sent",provider_message_id:p.id??null,last_error:null,updated_at:new Date().toISOString()}).eq("campaign_version",campaignVersion).eq("user_id",u.id);
+ if(deliveryError)throw new Error("Email accepted but campaign delivery status could not be saved: "+deliveryError.message);
+ const {error}=await db.rpc("engagement_log_email",{p_user_id:u.id,p_email_type:emailType,p_provider_message_id:p.id??null,p_metadata:{campaign:emailType,locality_verified:u.verified}});
+ if(error)console.error("Legacy email log could not be updated after durable campaign success:",error.message);
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization, x-client-info, apikey, content-type","access-control-allow-methods":"GET, POST, OPTIONS"}});
  if(req.method==="GET" || (req.method==="POST" && new URL(req.url).searchParams.has("unsubscribe"))){
@@ -38,6 +50,13 @@ const q=new URL(req.url).searchParams,id=q.get("unsubscribe"),s=q.get("sig");if(
   const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",a.user.id).single();if(pe||p?.role!=="admin")return out({error:"Administrator access required."},403);
   const claims=JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));if(claims.aal!=="aal2")return out({error:"Administrator AAL2 verification required."},403);
   const b=await req.json().catch(()=>({}));
+
+  if(b.action==="reset"){
+   if(b.confirmation!=="RESET FIXIT ANNOUNCEMENT")return out({error:"Reset confirmation phrase is required."},400);
+   const {data:reset,error:resetError}=await db.rpc("fixit_reset_email_announcement_campaign",{p_actor_id:a.user.id});
+   if(resetError)throw resetError;
+   return out({success:true,campaign_version:reset?.campaign_version,reset_at:reset?.reset_at,message:"A new email announcement cycle is ready. No email has been sent."});
+  }
 
   if(b.action==="diagnose"){
    if(!resend)return out({
@@ -85,14 +104,30 @@ const q=new URL(req.url).searchParams,id=q.get("unsubscribe"),s=q.get("sig");if(
    });
   }
 
+  const {data:state,error:stateError}=await db.from("fixit_email_announcement_state").select("campaign_version").eq("id",true).single();if(stateError)throw stateError;
+  const campaignVersion=Number(state.campaign_version)||1;
+  const emailType="fixit_service_announcement_v"+campaignVersion;
+  const {data:customContent}=await db.from("site_content").select("title,body").eq("content_key","service_announcement").eq("published",true).maybeSingle();
   const {all,eligible}=await getRecipients();
-  const {data:logs,error:logsError}=await db.rpc("engagement_get_email_delivery_log",{p_email_type:type});if(logsError)throw logsError;
-  const sent=new Set((logs??[]).map((x:any)=>x.user_id)),pending=eligible.filter((x:any)=>!sent.has(x.id));
-  if(b.action==="preview")return out({success:true,total_registered_with_email:all.length,eligible_opted_in:eligible.length,opted_out_or_disabled:all.length-eligible.length,already_sent:eligible.length-pending.length,remaining_to_send:pending.length,unverified_eligible:eligible.filter((x:any)=>!x.verified).length,verified_eligible:eligible.filter((x:any)=>x.verified).length,batch_size:50});
+  const {data:deliveryRows,error:deliveryError}=await db.from("fixit_email_announcement_deliveries").select("user_id,status").eq("campaign_version",campaignVersion);if(deliveryError)throw deliveryError;
+  const deliveryMap=new Map((deliveryRows||[]).map((x:any)=>[x.user_id,x.status]));
+  const sent=new Set((deliveryRows||[]).filter((x:any)=>x.status==="sent").map((x:any)=>x.user_id));
+  const inFlight=new Set((deliveryRows||[]).filter((x:any)=>x.status==="sending").map((x:any)=>x.user_id));
+  const pending=eligible.filter((x:any)=>!sent.has(x.id)&&!inFlight.has(x.id));
+  const failedCount=(deliveryRows||[]).filter((x:any)=>x.status==="failed").length;
+  if(b.action==="preview")return out({success:true,campaign_version:campaignVersion,total_registered_with_email:all.length,eligible_opted_in:eligible.length,opted_out_or_disabled:all.length-eligible.length,already_sent:sent.size,failed:failedCount,sending:inFlight.size,remaining_to_send:pending.length,unverified_eligible:eligible.filter((x:any)=>!x.verified).length,verified_eligible:eligible.filter((x:any)=>x.verified).length,batch_size:50,subject:customContent?.title||"Important FixIt 9ja Update: Stay Informed, Participate and Earn Rewards"});
   if(b.action!=="send"||b.confirmation!=="SEND FIXIT ANNOUNCEMENT")return out({error:"To send, provide action=send and the exact confirmation phrase."},400);
   if(!resend)return out({error:"RESEND_API_KEY is missing."},503);
   const offset=0,batch=pending.slice(0,50);let delivered=0;const failures:string[]=[];
-  for(const u of batch){try{await sendOne(u);delivered++;}catch(e){failures.push(u.id+": "+(e instanceof Error?e.message:String(e)));}}
-  return out({success:true,batch_offset:offset,attempted:batch.length,delivered,failed:failures.length,errors:failures.slice(0,10),next_offset:batch.length>0 && pending.length>batch.length?0:null,remaining_before_batch:pending.length});
+  for(const u of batch){
+   const previous=deliveryMap.get(u.id);
+   if(previous==="sent"||previous==="sending")continue;
+   const {data:reserved,error:reserveError}=await db.rpc("fixit_reserve_email_announcement_delivery",{p_campaign_version:campaignVersion,p_user_id:u.id});
+   if(reserveError){failures.push(u.id+": unable to reserve delivery: "+reserveError.message);continue;}
+   if(reserved!==true)continue;
+   try{await sendOne(u,emailType,customContent,campaignVersion);delivered++;}
+   catch(e){const message=e instanceof Error?e.message:String(e);await db.from("fixit_email_announcement_deliveries").update({status:"failed",last_error:message.slice(0,1000),updated_at:new Date().toISOString()}).eq("campaign_version",campaignVersion).eq("user_id",u.id).neq("status","sent");failures.push(u.id+": "+message);}
+  }
+  return out({success:true,campaign_version:campaignVersion,batch_offset:offset,attempted:batch.length,delivered,failed:failures.length,errors:failures.slice(0,10),next_offset:batch.length>0 && pending.length>batch.length?0:null,remaining_before_batch:pending.length});
  }catch(e){console.error("announcement-broadcast error",e);return out({error:e instanceof Error?e.message:"Broadcast failed."},500);}
 });

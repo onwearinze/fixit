@@ -1,10 +1,16 @@
-This implementation package is built from the user-supplied source archive:
-FixIt-Live-Backup-12-15-2026.zip
+FixIt 9ja updated implementation package
 
-The archive passed ZIP integrity verification before extraction. Its unmodified
-EmailAnnouncementAdmin source blob matches GitHub main. The latest GitHub main
-commit checked during preparation was:
-8003dd1e1dff93a9f92bca3188e176ad44f006ec
+Working source: user-supplied FixIt-Live-Source-2026-12-17_01-54-46.zip
+Repository: https://github.com/onwearinze/fixit
+Verified GitHub main reference: 0723a7c8a07199e5de9832d035ed6e4c72db2bed
 
-This package does not include node_modules, dist output, credentials, or local .env files.
-See docs/RELEASE-2026-12-15-IMPLEMENTATION.md for included changes and deployment order.
+The existing outside-locality report-scope migration is retained and must not be
+replayed. The 15 December participation/video/push feature migration is already
+present in the production migration ledger as version 20261215225117; this source
+package uses that production version filename to prevent a duplicate migration.
+
+This package adds three pending migrations dated 17 December 2026 for badge names,
+admin aggregate statistics, and versioned email announcement cycles. These migrations
+must be reviewed and applied once before deploying the matching frontend/Edge Function.
+
+No credentials, local .env files, node_modules, or dist output are included.
