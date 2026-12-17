@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode,FormEvent} from 'react';
 import {supabase,configured} from './lib/supabase';
+import {SeasonalExperience,type SeasonalTheme} from './components/SeasonalExperience';
 import {demoNeeds} from './lib/demo';
 import {CATEGORIES,STATES} from './lib/states';
 import {DonationManagement} from './components/DonationManagement';
@@ -27,8 +28,83 @@ function validatePublicEvidence(files:FileList|null,allowedTypes:string[]){const
 export default function App(){
  const validTabs:Tab[]=['home','explore','report','impact','voting','profile','admin','about','howitworks','completeguide','privacy','cookies','terms'];
  const [tab,setTabState]=useState<Tab>(()=>{const requested=window.location.hash.slice(1) as Tab;return validTabs.includes(requested)?requested:(()=>{const saved=localStorage.getItem('fixit-current-tab') as Tab;return validTabs.includes(saved)?saved:new URLSearchParams(window.location.search).has('report')?'explore':new URLSearchParams(window.location.search).has('poll')?'voting':'home'})()}),[profile,setProfile]=useState<Profile|null>(null),[needs,setNeeds]=useState<Need[]>(demoNeeds),[loading,setLoading]=useState(false),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[category,setCategory]=useState('All categories'),[status,setStatus]=useState('All statuses'),[selected,setSelected]=useState<Need|null>(null),[authOpen,setAuthOpen]=useState(false),[menuOpen,setMenuOpen]=useState(false),[showReport,setShowReport]=useState(false),[votes,setVotes]=useState<Record<string,VoteType>>({}),[votesLoaded,setVotesLoaded]=useState(false);
- const [profileSetupRequired,setProfileSetupRequired]=useState(false);const [donateOpen,setDonateOpen]=useState(false),[donationRows,setDonationRows]=useState<any[]>([]),[donationLoadError,setDonationLoadError]=useState('');
+ const [profileSetupRequired,setProfileSetupRequired]=useState(false);
+ const [seasonalTheme,setSeasonalTheme]=useState<SeasonalTheme>(null);
+ const [showFlowerSplash,setShowFlowerSplash]=useState(false);const [donateOpen,setDonateOpen]=useState(false),[donationRows,setDonationRows]=useState<any[]>([]),[donationLoadError,setDonationLoadError]=useState('');
  useEffect(()=>{if(!donateOpen||!supabase)return;let live=true;supabase.from('donation_methods').select('id,method_type,title,coin_name,network,wallet_address,bank_name,account_name,account_number,instructions').eq('is_active',true).order('sort_order').then(({data,error})=>{if(!live)return;if(error){setDonationLoadError(error.message);setDonationRows([])}else{setDonationLoadError('');setDonationRows(data||[])}});return()=>{live=false}},[donateOpen]);
+
+ useEffect(()=>{
+  if(!supabase)return;
+  let live=true;
+  let timer:number|undefined;
+
+  const loadTheme=async()=>{
+   const {data,error}=await supabase!
+    .from('site_seasonal_themes')
+    .select('theme_key,starts_at,ends_at');
+
+   if(!live)return;
+
+   if(error){
+    console.warn('Seasonal theme:',error.message);
+    timer=window.setTimeout(()=>void loadTheme(),60000);
+    return;
+   }
+
+   const now=Date.now();
+   const rows=data||[];
+   const active=rows.find((row:any)=>
+    Date.parse(row.starts_at)<=now &&
+    Date.parse(row.ends_at)>now
+   );
+
+   setSeasonalTheme(
+    active?.theme_key==='christmas-2026'?'christmas':
+    active?.theme_key==='new-year-2027'?'new-year':null
+   );
+
+   const next=rows.flatMap((row:any)=>[
+    Date.parse(row.starts_at),Date.parse(row.ends_at)
+   ]).filter((time:number)=>Number.isFinite(time)&&time>now)
+    .sort((a:number,b:number)=>a-b)[0];
+
+   timer=window.setTimeout(
+    ()=>void loadTheme(),
+    next?Math.max(250,next-now+100):3600000
+   );
+  };
+
+  void loadTheme();
+
+  return()=>{
+   live=false;
+   if(timer!==undefined)window.clearTimeout(timer);
+  };
+ },[]);
+
+ useEffect(()=>{
+  if(!profile?.id||!supabase)return;
+  let live=true;
+  let timer:number|undefined;
+
+  supabase.rpc('claim_daily_flower_splash').then(({data,error})=>{
+   if(!live)return;
+   if(error){
+    console.warn('Daily flower splash:',error.message);
+    return;
+   }
+   if(data===true){
+    setShowFlowerSplash(true);
+    timer=window.setTimeout(()=>setShowFlowerSplash(false),3400);
+   }
+  });
+
+  return()=>{
+   live=false;
+   if(timer!==undefined)window.clearTimeout(timer);
+  };
+ },[profile?.id]);
+
  const setTab=(next:Tab)=>{setTabState(next);localStorage.setItem('fixit-current-tab',next);const url=new URL(window.location.href);url.hash=next;window.history.replaceState(window.history.state,'',url.toString())};
  useEffect(()=>{const sync=()=>{const requested=window.location.hash.slice(1) as Tab;if(validTabs.includes(requested))setTabState(requested)};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)},[]);
  const [authMode,setAuthMode]=useState<'login'|'signup'>('signup'),[passwordRecovery,setPasswordRecovery]=useState(false);
@@ -411,7 +487,8 @@ async function editGender() {
 async function castVote(n:Need,type:VoteType){if(!profile){setAuthOpen(true);return}if(!configured){flash('Voting is available after connecting the FixIt cloud backend.');return}let reason:string|undefined;const challengerPublic=false;if(type==='challenge'){reason=window.prompt('Why do you believe this report is inaccurate, duplicated or already resolved? Please provide a specific reason.')||undefined;if(!reason||reason.trim().length<30||reason.trim().length>150){flash('A challenge reason must be between 30 and 150 characters.');return}}const {data,error}=await supabase!.rpc('cast_need_vote',{p_need_id:n.id,p_vote_type:type,p_reason:reason||null,p_challenger_public:challengerPublic});if(error)flash(error.message);else{setVotes(v=>({...v,[n.id]:type}));flash(data?.message||'Your vote has been recorded.');loadNeeds()}}
  const openReport=()=>{if(!profile){setAuthOpen(true);flash('Create an account and verify your locality before reporting.');return}setShowReport(true);setTab('report')};
  const nav=[{id:'home' as Tab,label:'Home',icon:Home},{id:'explore' as Tab,label:'Explore',icon:Compass},{id:'report' as Tab,label:'Report a need',icon:Plus},{id:'impact' as Tab,label:'Impact',icon:HandHeart},{id:'voting' as Tab,label:'Voting',icon:Vote},{id:'profile' as Tab,label:'My profile',icon:Users}];
- return <div className="app-shell"><header className="topbar"><button className="brand" onClick={()=>setTab('home')}><img className="brand-mark" src={`${import.meta.env.BASE_URL}fixit-logo.png`} alt="FixIt logo" /><span><b>FixIt</b><small>Let's FixIt.</small></span></button><div className="top-actions"><span className="national-tag"><span className="pulse"/> Nigeria-wide</span>{profile?<button className="avatar" onClick={()=>setTab('profile')} aria-label="Open my profile">{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:initials(profile.display_name||'FixIt User')}</button>:<button className="btn btn-outline btn-small" onClick={()=>{setAuthMode('login');setAuthOpen(true)}}><LogIn size={15}/> Sign in</button>}<button className="mobile-menu" onClick={()=>setMenuOpen(!menuOpen)}><Menu/></button></div></header>
+ return <div className={`app-shell ${seasonalTheme?`seasonal-${seasonalTheme}`:''}`}><header className="topbar"><button className="brand" onClick={()=>setTab('home')}><img className="brand-mark" src={`${import.meta.env.BASE_URL}fixit-logo.png`} alt="FixIt logo" /><span><b>FixIt</b><small>Let's FixIt.</small></span></button><div className="top-actions"><span className="national-tag"><span className="pulse"/> Nigeria-wide</span>{profile?<button className="avatar" onClick={()=>setTab('profile')} aria-label="Open my profile">{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:initials(profile.display_name||'FixIt User')}</button>:<button className="btn btn-outline btn-small" onClick={()=>{setAuthMode('login');setAuthOpen(true)}}><LogIn size={15}/> Sign in</button>}<button className="mobile-menu" onClick={()=>setMenuOpen(!menuOpen)}><Menu/></button></div></header>
+ <SeasonalExperience theme={seasonalTheme} showFlowers={showFlowerSplash}/>
  <div className="layout"><aside className={`sidebar ${menuOpen?'open':''}`}><div className="side-label">WORKSPACE</div>{nav.map(item=><button key={item.id} className={`nav-item ${tab===item.id?'active':''}`} onClick={()=>{if(item.id==='report')openReport();else setTab(item.id);setMenuOpen(false)}}><item.icon size={18}/><span>{item.label}</span>{item.id==='report'&&<span className="nav-plus">+</span>}</button>)}{profile&&['admin','verifier','moderator'].includes(profile.role)&&<><div className="side-label side-label-spaced">MANAGEMENT</div><button className={`nav-item ${tab==='admin'?'active':''}`} onClick={()=>setTab('admin')}><Shield size={18}/><span>Admin workspace</span></button></>}<div className="side-label side-label-spaced">HOW IT WORKS</div><button className={`nav-item ${tab==='howitworks'?'active':''}`} onClick={()=>{setTab('howitworks');setMenuOpen(false)}}><FileText size={18}/><span>Video Guides</span></button><button className={`nav-item ${tab==='completeguide'?'active':''}`} onClick={()=>{setTab('completeguide');setMenuOpen(false)}}><BookOpen size={18}/><span>Complete Guide</span></button><div className="sidebar-bottom"><div className="sidebar-callout"><div className="callout-icon"><Heart size={17}/></div><b>Every community matters.</b><p>Help make local needs visible and actionable.</p><button onClick={openReport}>Report a need <ArrowUpRight size={14}/></button></div><div className="side-foot">FIXIT FOUNDATION · NIGERIA</div></div></aside>
  <main className="main-content"><div className="mobile-greeting"><span>FIXIT COMMUNITY</span><b>Let's make things better.</b></div>{!configured&&<div className="demo-banner"><span><Activity size={16}/> Preview mode</span><p>Sample data is displayed. Connect Supabase to enable accounts, reports, voting and live data.</p></div>}
  {tab==='home'&&<><section className="hero" data-tour-anchor="home"><div className="hero-copy"><span className="eyebrow">COMMUNITY-POWERED CHANGE</span><h1>See a need.<br/><em>Let's FixIt.</em></h1><p>Make the needs in your community visible. Bring neighbours together. Help turn shared concerns into real action.</p><div className="hero-actions"><button className="btn btn-light" onClick={openReport}><Plus size={17}/> Report a community need</button><button className="btn btn-ghost" onClick={()=>setTab('explore')}>Explore needs <ArrowUpRight size={16}/></button></div></div><div className="hero-art"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-illustration"><MapPin size={48}/><span className="pin-dot">✓</span></div><div className="floating-note note-one"><Check size={14}/> Community verified</div><div className="floating-note note-two"><Heart size={14}/> Neighbours united</div></div><div className="hero-footer"><span><span className="mini-dot"/> COMMUNITY FIRST</span><span>36 STATES + FCT</span></div></section><section className="stats-grid"><Stat icon={<ClipboardList/>} label="Community needs" value={needs.length.toLocaleString()} detail="Visible reports"/><Stat icon={<BadgeCheck/>} label="Verified needs" value={needs.filter(n=>['verified','verified_qualified'].includes(n.status)).length.toLocaleString()} detail="Passed review"/><Stat icon={<HandHeart/>} label="Priority needs" value={needs.filter(n=>(n.priority_score||0)>=65).length.toLocaleString()} detail="Ready for attention"/><Stat icon={<MapPin/>} label="States & FCT" value="37" detail="National coverage"/></section><HomeNationalPolls onOpen={()=>setTab('voting')}/><SectionTitle title="Needs gaining attention" subtitle="Explore community reports and add your local voice." action="See all needs" onAction={()=>setTab('explore')}/><NeedList needs={filtered.slice(0,3)} onSelect={setSelected} onVote={castVote} votes={votes} signedIn={!!profile}/><section className="bottom-cta"><div><span className="eyebrow">YOUR COMMUNITY. YOUR VOICE.</span><h2>Something needs fixing?</h2><p>Share what your community needs. Give others a chance to support it.</p></div><button className="btn btn-primary" onClick={openReport}>Make a report <ArrowUpRight size={16}/></button></section></>}

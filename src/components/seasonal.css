@@ -1,0 +1,269 @@
+
+/* FIXIT 9JA — PREMIUM SEASONAL EXPERIENCES */
+
+.seasonal-banner {
+  width:100%;
+  min-height:112px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  position:relative;
+  z-index:19;
+  padding:15px 20px;
+  overflow:hidden;
+}
+
+.seasonal-banner-copy {
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  gap:4px;
+}
+
+.seasonal-banner-copy strong {
+  font:800 clamp(25px,4vw,39px)/1.1 Manrope,sans-serif;
+  letter-spacing:1.5px;
+}
+
+.seasonal-overline {
+  font-size:9px;
+  letter-spacing:2.4px;
+  font-weight:800;
+}
+
+.seasonal-subline {
+  font-size:11px;
+  letter-spacing:.3px;
+  opacity:.9;
+}
+
+.seasonal-banner-christmas {
+  color:#fff7e8;
+  background:linear-gradient(110deg,#103d2c,#17623e 50%,#791d2b);
+  border-bottom:3px solid #d9b35c;
+  box-shadow:0 5px 22px #143b2920;
+}
+
+.seasonal-banner-christmas strong {
+  color:#f4d78f;
+  text-shadow:0 2px 15px #e6b74a40;
+}
+
+.seasonal-banner-new-year {
+  color:#fff;
+  background:linear-gradient(110deg,#0a203b,#123e42 55%,#10294b);
+  border-bottom:3px solid #d9b35c;
+}
+
+.seasonal-banner-new-year strong {
+  color:#f5d88e;
+}
+
+.seasonal-banner-year {
+  font:800 20px Manrope;
+  color:#fff;
+  letter-spacing:5px;
+}
+
+/* CHRISTMAS SNOW SIMULATION */
+
+.seasonal-atmosphere,
+.seasonal-fireworks {
+  position:fixed;
+  inset:0;
+  z-index:7;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.seasonal-snow {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+}
+
+.seasonal-snow i {
+  position:absolute;
+  top:-12px;
+  width:4px;
+  height:4px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 5px #fff;
+  animation:seasonal-snowfall linear infinite;
+}
+
+.seasonal-snow i:nth-child(4n) {
+  width:6px;
+  height:6px;
+}
+
+@keyframes seasonal-snowfall {
+  from { transform:translate3d(0,-15px,0); }
+  to { transform:translate3d(45px,110vh,0); }
+}
+
+/* CHRISTMAS TREE */
+
+.seasonal-tree {
+  position:fixed;
+  right:12px;
+  bottom:10px;
+  width:clamp(78px,11vw,142px);
+  opacity:.92;
+  filter:drop-shadow(0 5px 14px #102e2050);
+  animation:tree-arrival 1.4s ease-out both;
+}
+
+.seasonal-tree svg {
+  width:100%;
+  height:auto;
+}
+
+.tree-star {
+  transform-origin:90px 33px;
+  animation:tree-star-glow 2.5s ease-in-out infinite alternate;
+}
+
+@keyframes tree-star-glow {
+  from { filter:brightness(.9); }
+  to { filter:brightness(1.6) drop-shadow(0 0 8px #f9d87a); }
+}
+
+@keyframes tree-arrival {
+  from { opacity:0; transform:translateY(30px); }
+  to { opacity:.92; transform:translateY(0); }
+}
+
+/* NEW YEAR FIREWORKS */
+
+.seasonal-fireworks {
+  z-index:7;
+  background:radial-gradient(ellipse at 50% 0%,#d6a74b0c,transparent 60%);
+}
+
+.firework {
+  position:absolute;
+  width:100px;
+  height:100px;
+  border-radius:50%;
+  background:repeating-conic-gradient(
+    from 0deg,
+    #f3d58c 0deg 2deg,
+    transparent 2deg 15deg
+  );
+  mask:radial-gradient(circle,transparent 0 13%,#000 17% 58%,transparent 63%);
+  -webkit-mask:radial-gradient(circle,transparent 0 13%,#000 17% 58%,transparent 63%);
+  animation:firework-burst 3.8s ease-out infinite;
+}
+
+.firework-one {top:12%;left:14%;animation-delay:0s;}
+.firework-two {top:8%;right:13%;animation-delay:1.1s;}
+.firework-three {top:34%;left:48%;animation-delay:2.1s;}
+.firework-four {top:23%;right:36%;animation-delay:2.8s;}
+
+@keyframes firework-burst {
+  0% {transform:scale(.12);opacity:0;}
+  20% {opacity:.85;}
+  65% {transform:scale(1.3);opacity:.7;}
+  100% {transform:scale(1.8);opacity:0;}
+}
+
+.new-year-year {
+  position:absolute;
+  top:43%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font:800 clamp(55px,12vw,115px)/1 Manrope,sans-serif;
+  letter-spacing:8px;
+  color:#f1d18a;
+  opacity:.075;
+  text-shadow:0 0 30px #d8b55c;
+}
+
+/* ONCE-DAILY BOTANICAL SPLASH */
+
+.flower-splash {
+  position:fixed;
+  inset:0;
+  z-index:45;
+  pointer-events:none;
+  overflow:hidden;
+  background:radial-gradient(ellipse at center,#fff8ed25,transparent 65%);
+  animation:flower-fade 3.4s ease-out forwards;
+}
+
+.flower-bloom {
+  position:absolute;
+  width:42px;
+  height:42px;
+  left:50%;
+  top:50%;
+  animation:flower-bloom-arrival 2.8s ease-out both;
+}
+
+.flower-bloom-0 {margin-left:-100px;margin-top:-35px;}
+.flower-bloom-1 {margin-left:45px;margin-top:15px;animation-delay:.15s;}
+.flower-bloom-2 {margin-left:-20px;margin-top:-100px;animation-delay:.3s;}
+
+.flower-petal {
+  position:absolute;
+  left:17px;
+  top:2px;
+  width:12px;
+  height:22px;
+  border-radius:100% 100% 45% 45%;
+  background:linear-gradient(145deg,#f5c3bd,#fff0d7);
+  transform-origin:4px 19px;
+}
+
+.flower-petal:nth-child(1){transform:rotate(0deg);}
+.flower-petal:nth-child(2){transform:rotate(45deg);}
+.flower-petal:nth-child(3){transform:rotate(90deg);}
+.flower-petal:nth-child(4){transform:rotate(135deg);}
+.flower-petal:nth-child(5){transform:rotate(180deg);}
+.flower-petal:nth-child(6){transform:rotate(225deg);}
+.flower-petal:nth-child(7){transform:rotate(270deg);}
+.flower-petal:nth-child(8){transform:rotate(315deg);}
+
+.flower-centre {
+  position:absolute;
+  width:10px;
+  height:10px;
+  left:16px;
+  top:16px;
+  border-radius:50%;
+  background:#d5a64d;
+}
+
+@keyframes flower-bloom-arrival {
+  0% {opacity:0;transform:scale(.1) rotate(-45deg);}
+  30% {opacity:1;}
+  75% {opacity:.9;transform:scale(1.2) rotate(20deg);}
+  100% {opacity:0;transform:scale(.75) rotate(50deg);}
+}
+
+@keyframes flower-fade {
+  0%,75% {opacity:1;}
+  100% {opacity:0;}
+}
+
+@media(max-width:600px) {
+  .seasonal-banner {min-height:100px;}
+  .seasonal-banner-copy strong {font-size:25px;}
+  .seasonal-tree {width:76px;right:3px;bottom:5px;}
+  .firework {width:65px;height:65px;}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .seasonal-snow i,
+  .tree-star,
+  .firework,
+  .flower-bloom,
+  .seasonal-tree {
+    animation:none!important;
+  }
+  .flower-splash {animation:none!important;}
+}
+
