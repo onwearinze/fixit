@@ -168,12 +168,8 @@ export default {
       destination.searchParams.set('report', reportToken!);
       if (ref) destination.searchParams.set('ref', ref);
       destination.hash = 'explore';
-      const firstEvidence = (report.evidence || []).find((path) => /\.(jpe?g|png|webp)$/i.test(path));
-      const image = firstEvidence
-      ? storagePublicUrl(env, firstEvidence)
-      : `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}&v=3`;
-      const imageType = firstEvidence ? (/\.png$/i.test(firstEvidence) ? 'image/png' : /\.webp$/i.test(firstEvidence) ? 'image/webp' : 'image/jpeg') : 'image/png';
-      return htmlPage({ title: `${report.title} | FixIt 9ja`, description: `See this community report on FixIt 9ja. Coverage: ${coverage(report)}.`, image, imageType, canonical: destination.toString(), redirect: destination.toString() });
+      const image = `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}&v=4`;
+      return htmlPage({ title: `${report.title} | FixIt 9ja`, description: `See this community report on FixIt 9ja. Coverage: ${coverage(report)}.`, image, canonical: destination.toString(), redirect: destination.toString() });
     } catch (error) {
       return new Response(error instanceof Error ? error.message : 'Unable to create social preview.', { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
