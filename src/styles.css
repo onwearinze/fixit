@@ -301,3 +301,7 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
 
 /* Accessible password reveal controls */
 .password-input-wrap{position:relative;display:flex;align-items:center;width:100%}.password-input-wrap input{width:100%;padding-right:46px!important}.password-visibility{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:7px;background:transparent;color:#65766b;display:grid;place-items:center}.password-visibility:hover{background:#edf3ed;color:var(--green)}.profile-edit-warning h2{font:800 21px Manrope;margin:0 35px 12px 0;color:var(--ink)}.profile-edit-warning p{font-size:12px;line-height:1.75;color:#66746a}.profile-edit-warning .form-actions{margin-top:20px}
+
+
+/* Native social sharing controls for the five public information sections */
+.section-share-row{display:flex;justify-content:flex-start;margin-top:10px}.section-share-button{display:inline-flex;align-items:center;gap:7px;min-height:34px}.section-share-button svg{flex:none}
