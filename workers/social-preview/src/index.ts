@@ -122,6 +122,27 @@ export default {
         }
         const report = await getOne<ReportRow>(env, 'needs', token, 'title,state,lga,community,locality_scope,evidence,status,share_token');
         if (!report || ['rejected', 'duplicate', 'archived'].includes(report.status)) return notFound();
+
+        const firstEvidence = (report.evidence || []).find((path) => /\.(jpe?g|png|webp)$/i.test(path));
+        if (firstEvidence) {
+          const photo = await fetch(storagePublicUrl(env, firstEvidence), {
+            cf: { cacheTtl: 3600, cacheEverything: true },
+          });
+
+          if (photo.ok && photo.body) {
+            const contentType = photo.headers.get('content-type') ||
+              (/\.png$/i.test(firstEvidence) ? 'image/png' : /\.webp$/i.test(firstEvidence) ? 'image/webp' : 'image/jpeg');
+
+            return new Response(photo.body, {
+              headers: {
+                'content-type': contentType,
+                'cache-control': 'public, max-age=3600, s-maxage=86400',
+                'x-content-type-options': 'nosniff',
+              },
+            });
+          }
+        }
+
         return new ImageResponse(cardMarkup(report.title, 'A COMMUNITY NEED', coverage(report), 'COMMUNITY REPORT'), { width: 1200, height: 630 });
       } catch (error) {
         return new Response(error instanceof Error ? error.message : 'Image generation failed', { status: 502 });
@@ -154,7 +175,7 @@ export default {
       if (ref) destination.searchParams.set('ref', ref);
       destination.hash = 'explore';
       const firstEvidence = (report.evidence || []).find((path) => /\.(jpe?g|png|webp)$/i.test(path));
-      const image = firstEvidence ? storagePublicUrl(env, firstEvidence) : `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}`;
+      const image = `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}`;
       const imageType = firstEvidence ? (/\.png$/i.test(firstEvidence) ? 'image/png' : /\.webp$/i.test(firstEvidence) ? 'image/webp' : 'image/jpeg') : 'image/png';
       return htmlPage({ title: `${report.title} | FixIt 9ja`, description: `See this community report on FixIt 9ja. Coverage: ${coverage(report)}.`, image, imageType, canonical: destination.toString(), redirect: destination.toString() });
     } catch (error) {
