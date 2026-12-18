@@ -7,3 +7,8 @@ workers_dev = true
 # GitHub Actions repository variable VITE_SOCIAL_PREVIEW_BASE_URL to:
 # https://share.fixit9ja.org
 # Then add share.fixit9ja.org as this Worker’s Custom Domain in Cloudflare.
+
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true

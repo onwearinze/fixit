@@ -4,6 +4,7 @@ interface Env {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
   FIXIT_SITE_URL?: string;
+  ASSETS: Fetcher;
 }
 
 type ReportRow = {
@@ -116,9 +117,44 @@ export default {
       const page = url.searchParams.get('page') || '';
       const card = sectionCards[page];
       if (!card) return notFound();
-      const asset = await fetch(new URL(`/social-cards/${card.file}`, site));
-      if (!asset.ok || !asset.body) return notFound();
-      return new Response(asset.body, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400, s-maxage=86400', 'x-content-type-options': 'nosniff' } });
+      // Primary: fetch the canonical image from the live FixIt website.
+      // Fallback: serve the identical image bundled with this Worker.
+      try {
+        const primary = await fetch(new URL(`/social-cards/${card.file}`, site), {
+          headers: { 'accept': 'image/png' },
+        });
+
+        if (primary.ok && primary.body) {
+          return new Response(primary.body, {
+            headers: {
+              'content-type': 'image/png',
+              'cache-control': 'public, max-age=300, s-maxage=300',
+              'x-content-type-options': 'nosniff',
+            },
+          });
+        }
+      } catch {
+        // Continue to the bundled identical-image fallback.
+      }
+
+      const fallback = await env.ASSETS.fetch(
+        new Request(new URL(`/social-cards/${card.file}`, url.origin))
+      );
+
+      if (fallback.ok && fallback.body) {
+        return new Response(fallback.body, {
+          headers: {
+            'content-type': 'image/png',
+            'cache-control': 'public, max-age=300, s-maxage=300',
+            'x-content-type-options': 'nosniff',
+          },
+        });
+      }
+
+      return new Response('Section preview image unavailable.', {
+        status: 502,
+        headers: { 'cache-control': 'no-store' },
+      });
     }
 
     if (url.pathname === '/image') {
@@ -169,7 +205,7 @@ export default {
     if (sectionCard) {
       const destination = new URL(`${site}/`);
       destination.hash = sectionPage;
-      const image = `${site}/social-cards/${sectionCard.file}`;
+      const image = `${url.origin}/section-image?page=${encodeURIComponent(sectionPage)}&v=2`;
       return htmlPage({ title: sectionCard.title, description: sectionCard.description, image, canonical: destination.toString(), redirect: destination.toString() });
     }
 
