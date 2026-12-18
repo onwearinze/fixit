@@ -1,0 +1,9 @@
+name = "fixit-social-preview"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+# After the Worker is deployed and the custom domain is configured, set the
+# GitHub Actions repository variable VITE_SOCIAL_PREVIEW_BASE_URL to:
+# https://share.fixit9ja.org
+# Then add share.fixit9ja.org as this Worker’s Custom Domain in Cloudflare.

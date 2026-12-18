@@ -24,6 +24,14 @@ type Tab='home'|'explore'|'report'|'impact'|'voting'|'profile'|'admin'|'about'|'
 const statusLabel:Record<string,string>={submitted:'Submitted',under_review:'Under review',verified:'Verified',verified_qualified:'Verified · qualified',rejected:'Rejected',duplicate:'Duplicate',resolved:'Resolved',archived:'Archived'};
 const initials=(s:string)=>s.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
 const PUBLIC_EVIDENCE_MAX_BYTES=8*1024*1024;
+const SOCIAL_PREVIEW_BASE_URL=(import.meta.env.VITE_SOCIAL_PREVIEW_BASE_URL||'').trim();
+function makeSocialShareUrl(kind:'report'|'poll',token:string,referralCode?:string){
+ const url=new URL(SOCIAL_PREVIEW_BASE_URL||window.location.origin);
+ url.searchParams.set(kind,token);
+ if(referralCode)url.searchParams.set('ref',referralCode);
+ if(!SOCIAL_PREVIEW_BASE_URL)url.hash=kind==='poll'?'voting':'explore';
+ return url.toString();
+}
 function validatePublicEvidence(files:FileList|null,allowedTypes:string[]){const selected=Array.from(files||[]);if(selected.length>5)throw new Error('You can upload up to 5 evidence files.');for(const file of selected){if(file.size>PUBLIC_EVIDENCE_MAX_BYTES)throw new Error('Each public evidence file must be 8MB or smaller.');if(!allowedTypes.includes(file.type))throw new Error('Unsupported evidence format. Please use '+allowedTypes.map(x=>x.replace('image/','').replace('application/','')).join(', ')+'.');}return selected;}
 export default function App(){
  const validTabs:Tab[]=['home','explore','report','impact','voting','profile','admin','about','howitworks','completeguide','privacy','cookies','terms'];
@@ -543,13 +551,13 @@ function SectionTitle({title,subtitle,action,onAction}:{title:string;subtitle:st
 function NeedList({needs,onSelect,onVote,votes,signedIn}:{needs:Need[];onSelect:(n:Need)=>void;onVote:(n:Need,t:VoteType)=>void;votes:Record<string,VoteType>;signedIn:boolean}){if(!needs.length)return <div className="empty-state"><div className="empty-icon"><Search size={25}/></div><h3>No matching reports</h3><p>Try changing your search or filters.</p></div>;return <div className="need-list">{needs.map(n=><article className="need-card" key={n.id}><div className="need-card-top"><span className="category-tag">{n.category}</span><PublicBadge userId={n.reporter_id}/><span className={`status-pill ${n.status==='verified'||n.status==='verified_qualified'?'verified':n.status==='rejected'?'rejected':'pending'}`}>{statusLabel[n.status]||n.status}</span></div><button className="need-title" onClick={()=>onSelect(n)}>{n.title}</button>{n.evidence?.length?(()=>{const imageUrl=supabase?.storage.from('need-evidence').getPublicUrl(n.evidence[0]).data.publicUrl;return imageUrl?<button className="need-card-image" onClick={()=>onSelect(n)} aria-label={`View evidence for ${n.title}`}><img src={imageUrl} alt={`First photo for ${n.title}`} loading="lazy"/></button>:null})():null}<p className="need-description">{n.description}</p><div className="need-meta"><span><MapPin size={14}/>{n.community ? `${n.community} · ` : ''}{n.locality_scope==='state'?'State-wide':n.locality_scope==='lga'?'LGA-wide':'Community-wide'} · {n.lga}, {n.state}</span><span><Users size={14}/>{n.people_affected.toLocaleString()} affected (est.)</span><span>{new Date(n.created_at).toLocaleDateString()}</span></div><div className="need-card-bottom"><div className="vote-counts"><span className="support-count"><ThumbsUp size={15}/>{n.weighted_support_count??n.support_count??0} {n.report_mode==='outside_verified_locality'?'weighted support':'support'}</span><span className="challenge-count"><ThumbsDown size={15}/>{n.challenge_count||0} challenge</span></div><div className="vote-actions"><button title="Support this need" className={votes[n.id]==='support'?'voted':''} onClick={()=>onVote(n,'support')}><ThumbsUp size={15}/> Support</button><button title="Challenge this report" className={votes[n.id]==='challenge'?'voted challenge-voted':''} onClick={()=>onVote(n,'challenge')}><ThumbsDown size={15}/> Challenge</button><button className="view-btn" onClick={()=>onSelect(n)}>Details <ChevronRight size={15}/></button>
   <button className="view-btn" onClick={async()=>{
     if (!n.share_token) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('report', n.share_token);
     try {
-      if(supabase){const {data:ref}=await supabase.rpc('get_my_referral_summary');const code=(Array.isArray(ref)?ref[0]:ref)?.referral_code;if(code)url.searchParams.set('ref',code);}
-      if (navigator.share) await navigator.share({title:n.title,url:url.toString()});
+      let referralCode:string|undefined;
+      if(supabase){const {data:ref}=await supabase.rpc('get_my_referral_summary');referralCode=(Array.isArray(ref)?ref[0]:ref)?.referral_code||undefined;}
+      const shareUrl=makeSocialShareUrl('report',n.share_token,referralCode);
+      if (navigator.share) await navigator.share({title:n.title,url:shareUrl});
       else {
-        await navigator.clipboard.writeText(url.toString());
+        await navigator.clipboard.writeText(shareUrl);
         alert('Report link copied.');
       }
     } catch(e) {
@@ -626,12 +634,12 @@ function VotingPanel({profile,flash}:{profile:Profile|null;flash:(s:string)=>voi
     return level==='community'&&norm(profile.community)===norm(p.community);
   }
   async function sharePoll(p:VotingPoll){
-    const url=new URL(window.location.href);
-    url.hash='voting';
-    if(!p.share_token){flash('This poll does not yet have a share link. Please refresh the page and try again.');return;}url.searchParams.delete('report');url.searchParams.set('poll',p.share_token);
-    if(supabase&&profile){const {data:ref}=await supabase.rpc('get_my_referral_summary');const code=(Array.isArray(ref)?ref[0]:ref)?.referral_code;if(code)url.searchParams.set('ref',code);}
-    try{if(navigator.share)await navigator.share({title:p.title,text:`View this FixIt 9ja civic poll: ${p.title}`,url:url.toString()});else{await navigator.clipboard.writeText(url.toString());flash('Poll link copied.');}}
-    catch(error){if(error instanceof Error&&error.name==='AbortError')return;try{await navigator.clipboard.writeText(url.toString());flash('Poll link copied.');}catch{flash('Unable to share or copy this poll link.');}}
+    if(!p.share_token){flash('This poll does not yet have a share link. Please refresh the page and try again.');return;}
+    let referralCode:string|undefined;
+    if(supabase&&profile){const {data:ref}=await supabase.rpc('get_my_referral_summary');referralCode=(Array.isArray(ref)?ref[0]:ref)?.referral_code||undefined;}
+    const shareUrl=makeSocialShareUrl('poll',p.share_token,referralCode);
+    try{if(navigator.share)await navigator.share({title:p.title,text:`View this FixIt 9ja civic poll: ${p.title}`,url:shareUrl});else{await navigator.clipboard.writeText(shareUrl);flash('Poll link copied.');}}
+    catch(error){if(error instanceof Error&&error.name==='AbortError')return;try{await navigator.clipboard.writeText(shareUrl);flash('Poll link copied.');}catch{flash('Unable to share or copy this poll link.');}}
   }
   async function createPoll(e:FormEvent){
     e.preventDefault();

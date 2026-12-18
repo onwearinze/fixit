@@ -24,12 +24,14 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          VITE_SOCIAL_PREVIEW_BASE_URL: ${{ vars.VITE_SOCIAL_PREVIEW_BASE_URL }}
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          VITE_SOCIAL_PREVIEW_BASE_URL: ${{ vars.VITE_SOCIAL_PREVIEW_BASE_URL }}
       - uses: actions/upload-pages-artifact@v3
         with: {path: dist}
   deploy:
