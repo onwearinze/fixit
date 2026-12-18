@@ -47,7 +47,6 @@ jobs:
   build-website:
     name: Build FixIt Website
     runs-on: ubuntu-latest
-    needs: deploy-worker
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
