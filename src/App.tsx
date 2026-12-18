@@ -29,6 +29,7 @@ function makeSocialShareUrl(kind:'report'|'poll',token:string,referralCode?:stri
  const url=new URL(SOCIAL_PREVIEW_BASE_URL||window.location.origin);
  url.searchParams.set(kind,token);
  if(referralCode)url.searchParams.set('ref',referralCode);
+ url.searchParams.set('pv','2');
  if(!SOCIAL_PREVIEW_BASE_URL)url.hash=kind==='poll'?'voting':'explore';
  return url.toString();
 }

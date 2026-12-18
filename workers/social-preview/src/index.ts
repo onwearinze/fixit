@@ -164,7 +164,7 @@ export default {
         destination.searchParams.set('poll', pollToken);
         if (ref) destination.searchParams.set('ref', ref);
         destination.hash = 'voting';
-        const image = `${url.origin}/image?kind=poll&token=${encodeURIComponent(pollToken)}`;
+        const image = `${url.origin}/image?kind=poll&token=${encodeURIComponent(pollToken)}&v=2`;
         return htmlPage({ title: `${poll.title} | FixIt 9ja`, description: `View this FixIt 9ja civic poll. Coverage: ${coverage(poll)}.`, image, canonical: destination.toString(), redirect: destination.toString() });
       }
 
@@ -175,7 +175,7 @@ export default {
       if (ref) destination.searchParams.set('ref', ref);
       destination.hash = 'explore';
       const firstEvidence = (report.evidence || []).find((path) => /\.(jpe?g|png|webp)$/i.test(path));
-      const image = `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}`;
+      const image = `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}&v=2`;
       const imageType = firstEvidence ? (/\.png$/i.test(firstEvidence) ? 'image/png' : /\.webp$/i.test(firstEvidence) ? 'image/webp' : 'image/jpeg') : 'image/png';
       return htmlPage({ title: `${report.title} | FixIt 9ja`, description: `See this community report on FixIt 9ja. Coverage: ${coverage(report)}.`, image, imageType, canonical: destination.toString(), redirect: destination.toString() });
     } catch (error) {
