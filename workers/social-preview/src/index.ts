@@ -106,11 +106,11 @@ export default {
     if (url.pathname === '/health') return new Response('ok', { headers: { 'content-type': 'text/plain' } });
 
     const sectionCards: Record<string, { file: string; title: string; description: string }> = {
-      report: { file: '01-report-a-need.png', title: 'Report a Need | FixIt 9ja', description: 'Make community needs visible on FixIt 9ja.' },
-      impact: { file: '02-impact.png', title: 'Impact | FixIt 9ja', description: 'Follow community interventions and progress on FixIt 9ja.' },
-      howitworks: { file: '03-how-it-works.png', title: 'How It Works | FixIt 9ja', description: 'Learn how to use FixIt 9ja and participate in your community.' },
-      completeguide: { file: '04-complete-guide.png', title: 'Complete Guide | FixIt 9ja', description: 'Read the complete guide to using FixIt 9ja.' },
-      about: { file: '05-about-fixit-9ja.png', title: 'About FixIt 9ja', description: 'Discover FixIt 9ja, a Nigerian civic participation platform.' },
+      report: { file: '01-report-a-need.webp', title: 'Report a Need | FixIt 9ja', description: 'Make community needs visible on FixIt 9ja.' },
+      impact: { file: '02-impact.webp', title: 'Impact | FixIt 9ja', description: 'Follow community interventions and progress on FixIt 9ja.' },
+      howitworks: { file: '03-how-it-works.webp', title: 'How It Works | FixIt 9ja', description: 'Learn how to use FixIt 9ja and participate in your community.' },
+      completeguide: { file: '04-complete-guide.webp', title: 'Complete Guide | FixIt 9ja', description: 'Read the complete guide to using FixIt 9ja.' },
+      about: { file: '05-about-fixit-9ja.webp', title: 'About FixIt 9ja', description: 'Discover FixIt 9ja, a Nigerian civic participation platform.' },
     };
 
     if (url.pathname === '/section-image') {
@@ -121,13 +121,13 @@ export default {
       // Fallback: serve the identical image bundled with this Worker.
       try {
         const primary = await fetch(new URL(`/social-cards/${card.file}`, site), {
-          headers: { 'accept': 'image/png' },
+          headers: { 'accept': 'image/webp' },
         });
 
-        if (primary.ok && primary.body) {
+        if (primary.ok && primary.body && (primary.headers.get('content-type') || '').toLowerCase().includes('image/webp')) {
           return new Response(primary.body, {
             headers: {
-              'content-type': 'image/png',
+              'content-type': 'image/webp',
               'cache-control': 'public, max-age=300, s-maxage=300',
               'x-content-type-options': 'nosniff',
             },
@@ -144,7 +144,7 @@ export default {
       if (fallback.ok && fallback.body) {
         return new Response(fallback.body, {
           headers: {
-            'content-type': 'image/png',
+            'content-type': 'image/webp',
             'cache-control': 'public, max-age=300, s-maxage=300',
             'x-content-type-options': 'nosniff',
           },
@@ -206,7 +206,7 @@ export default {
       const destination = new URL(`${site}/`);
       destination.hash = sectionPage;
       const image = `${url.origin}/section-image?page=${encodeURIComponent(sectionPage)}&v=2`;
-      return htmlPage({ title: sectionCard.title, description: sectionCard.description, image, canonical: destination.toString(), redirect: destination.toString() });
+      return htmlPage({ title: sectionCard.title, description: sectionCard.description, image, imageType: 'image/webp', canonical: destination.toString(), redirect: destination.toString() });
     }
 
     const pollToken = url.searchParams.get('poll');
