@@ -169,7 +169,7 @@ export default {
     if (sectionCard) {
       const destination = new URL(`${site}/`);
       destination.hash = sectionPage;
-      const image = `${url.origin}/section-image?page=${encodeURIComponent(sectionPage)}&v=1`;
+      const image = `${site}/social-cards/${sectionCard.file}`;
       return htmlPage({ title: sectionCard.title, description: sectionCard.description, image, canonical: destination.toString(), redirect: destination.toString() });
     }
 
