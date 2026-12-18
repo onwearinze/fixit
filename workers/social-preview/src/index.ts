@@ -120,8 +120,8 @@ export default {
         const firstEvidence = (report.evidence || []).find((path) => /\.(jpe?g|png|webp)$/i.test(path));
         if (firstEvidence) {
           const photo = await fetch(storagePublicUrl(env, firstEvidence), {
-            cf: { cacheTtl: 3600, cacheEverything: true },
-          });
+        cache: 'no-store',
+      });
 
           if (photo.ok && photo.body) {
             const contentType = photo.headers.get('content-type') ||
@@ -130,14 +130,18 @@ export default {
             return new Response(photo.body, {
               headers: {
                 'content-type': contentType,
-                'cache-control': 'public, max-age=3600, s-maxage=86400',
+                'cache-control': 'public, max-age=300, s-maxage=300',
                 'x-content-type-options': 'nosniff',
               },
             });
           }
         }
 
-        return new ImageResponse(templateMarkup(report.title, coverage(report), 'COMMUNITY REPORT'), { width: 1200, height: 630 });
+        return new ImageResponse(templateMarkup(report.title, coverage(report), 'COMMUNITY REPORT'), {
+      width: 1200,
+      height: 630,
+      headers: { 'cache-control': 'no-store, no-cache, must-revalidate' },
+    });
       } catch (error) {
         return new Response(error instanceof Error ? error.message : 'Image generation failed', { status: 502 });
       }
