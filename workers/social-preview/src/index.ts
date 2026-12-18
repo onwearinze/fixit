@@ -175,9 +175,10 @@ export default {
       const firstEvidence = (report.evidence || []).find(
         (path) => /\.(jpe?g|png|webp)$/i.test(path)
       );
-      const image = firstEvidence
-        ? storagePublicUrl(env, firstEvidence)
-        : `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}&v=5`;
+      // Always serve report previews through this Worker. The /image endpoint
+      // returns the first available evidence photo, or the branded fallback.
+      // This avoids social crawlers having to fetch Supabase Storage directly.
+      const image = `${url.origin}/image?kind=report&token=${encodeURIComponent(reportToken!)}&v=6`;
       const imageType = firstEvidence
         ? (/\.png$/i.test(firstEvidence) ? 'image/png' : /\.webp$/i.test(firstEvidence) ? 'image/webp' : 'image/jpeg')
         : 'image/png';
