@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FixIt</string>
+    <string name="title_activity_main">FixIt</string>
+    <string name="package_name">org.fixit9ja.mobile</string>
+    <string name="custom_url_scheme">org.fixit9ja.mobile</string>
+</resources>
