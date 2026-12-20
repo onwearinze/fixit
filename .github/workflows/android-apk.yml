@@ -43,11 +43,26 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Generate FixIt native icons and splash screens
+        run: |
+          test -f resources/icon.png
+          test -f resources/splash.png
+          npm exec --yes --package=@capacitor/assets@4 -- capacitor-assets generate --android --ios
+
       - name: Build web application
-        run: npm run build
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ]; then
+            echo "::error::VITE_SUPABASE_URL secret is missing."
+            exit 1
+          fi
+          if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Supabase publishable key secret is missing."
+            exit 1
+          fi
+          npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
           VITE_SOCIAL_PREVIEW_BASE_URL: ${{ secrets.VITE_SOCIAL_PREVIEW_BASE_URL }}
 

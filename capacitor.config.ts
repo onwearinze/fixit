@@ -6,10 +6,11 @@ const config: CapacitorConfig = {
   webDir: 'dist',
 
   plugins: {
-    StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#FFFFFF',
-      overlaysWebView: false
+    SystemBars: {
+      insetsHandling: 'css',
+      style: 'LIGHT',
+      hidden: false,
+      animation: 'NONE'
     },
 
     SplashScreen: {
@@ -18,7 +19,7 @@ const config: CapacitorConfig = {
       backgroundColor: '#FFFFFF',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
-      splashFullScreen: true,
+      splashFullScreen: false,
       splashImmersive: false
     }
   }

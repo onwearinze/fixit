@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { Capacitor } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { registerNativeAuthCallback } from './lib/nativeAuth';
 import App from './App';
@@ -10,7 +9,6 @@ import './styles.css';
 void registerNativeAuthCallback().catch((error) => {
   console.error('Native authentication callback setup failed:', error);
 });
-
 
 if (
   !Capacitor.isNativePlatform() &&
@@ -32,11 +30,10 @@ function NativeStartup() {
 
     const initialize = async () => {
       try {
-        await StatusBar.setStyle({ style: Style.Dark });
-        await StatusBar.setBackgroundColor({ color: '#FFFFFF' });
-        await StatusBar.setOverlaysWebView({ overlay: false });
+        await SystemBars.setStyle({ style: SystemBarsStyle.Light });
+        await SystemBars.show();
       } catch (error) {
-        console.error('FixIt native status bar initialization:', error);
+        console.error('FixIt native system bar initialization:', error);
       }
 
       window.setTimeout(() => {
