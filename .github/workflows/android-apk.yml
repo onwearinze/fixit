@@ -58,7 +58,7 @@ jobs:
           npm run build
         env:
           VITE_SUPABASE_URL: https://ebfjtsswpxlgciozllsg.supabase.co
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_RrxNB4Ea8lZB1FxWnqh5Bw_wUArTUr2
           VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
           VITE_SOCIAL_PREVIEW_BASE_URL: ${{ secrets.VITE_SOCIAL_PREVIEW_BASE_URL }}
 
