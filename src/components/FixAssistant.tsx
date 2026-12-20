@@ -56,14 +56,14 @@ export function FixAssistant({ userId }: { userId: string | null }) {
       if (!alive) return;
       if (settingsError && settingsError.code !== 'PGRST116') { setError('Fix settings could not be loaded.'); return; }
       if (data) {
-        setHistoryEnabled(data.history_enabled !== false);
-        setMemoryEnabled(data.memory_enabled !== false);
+        setHistoryEnabled(data.history_enabled === true);
+        setMemoryEnabled(data.memory_enabled === true);
         setPersonalMemory(data.personal_memory || '');
       } else {
         const { error: insertError } = await supabase.from('fix_ai_user_settings').insert({ user_id: userId });
         if (insertError && insertError.code !== '23505') console.warn('Fix settings:', insertError.message);
       }
-      if (data?.history_enabled !== false) {
+      if (data?.history_enabled === true) {
         const { data: rows } = await supabase.from('fix_ai_conversations').select('id,title,updated_at')
           .eq('user_id', userId).order('updated_at', { ascending: false }).limit(1);
         if (alive && rows?.[0]) {
