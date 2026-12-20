@@ -1,0 +1,10 @@
+name = "fixit-fix-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+[vars]
+# Ordinary hosting/runtime only. The reasoning engine is portable TypeScript.
+ALLOWED_ORIGINS = "https://fixit9ja.org,https://www.fixit9ja.org"
+SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"
+SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
