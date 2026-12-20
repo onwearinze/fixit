@@ -75,6 +75,69 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     caution: "Never share credentials or authentication secrets in a conversation or public report."
   },
   {
+    id: "report-support-challenge",
+    title: "Supporting and challenging community reports",
+    text: "Supporting a report means you believe the reported community need exists. Challenging a report means you dispute its accuracy, location, duplication or current status. Support and challenge are different actions. A vote is not proof that a report is true. Independent verification requires a review record. Report priority is a separate assessment involving community support, verification, urgency, people affected and duration. Critical threats still require human escalation.",
+    topics: ["reports", "support", "challenge", "verification", "priority"],
+    keywords: ["support report", "challenge report", "dispute", "duplicate", "false report", "accuracy", "urgency", "priority", "verified", "verification"]
+  },
+  {
+    id: "report-location",
+    title: "Report locations and evidence",
+    text: "A FixIt community report must identify a state and LGA. A ward or community is required for a community-level report and is omitted for an LGA-wide report. State-only report locations are not valid. The platform uses locality boundary data and validates that the selected ward or community belongs to the selected LGA. Provide accurate evidence and do not expose private personal information.",
+    topics: ["reports", "location", "evidence"],
+    keywords: ["state", "LGA", "ward", "community", "report location", "photo", "evidence", "geography"]
+  },
+  {
+    id: "poll-eligibility-results",
+    title: "Poll eligibility, ballots and results",
+    text: "FixIt public-issue polls may be scoped to a community, LGA, state or the nation. The server checks a participant's verified profile locality against the poll scope. Presidential mock-election polls are national polls and require a signed-in account with a FixIt-verified locality. Each verified account may cast one ballot per poll. Individual ballots are private. A participant who has voted may view aggregate results after the poll reaches at least 20 ballots; participants who have not voted cannot view those results. Administrators may inspect aggregate results while a poll is running. FixIt polls and mock elections are not official government election results.",
+    topics: ["polls", "voting", "eligibility", "privacy", "results"],
+    keywords: ["poll", "vote", "ballot", "20 votes", "20 ballots", "results", "presidential", "mock election", "scope", "one vote", "voting eligibility"]
+  },
+  {
+    id: "referral-qualification",
+    title: "Referral qualification and points",
+    text: "Each FixIt account has a referral code and link. A referral qualifies only when the referred account reaches locality_verified status at LGA or Community verification level. A qualified referral earns the referrer a one-time 3-point award. Sharing or clicking a link alone does not qualify. Pending referrals have not yet met the verification requirement. Later locality changes do not cancel an already qualified referral. An administrator may revoke an awarded referral only through the authorised review process, with a reason and audit record.",
+    topics: ["referrals", "rewards", "verification", "eligibility"],
+    keywords: ["referral", "referrals", "3 points", "three points", "qualify", "qualified", "pending", "LGA verification", "community verification", "referral code", "referral link"]
+  },
+  {
+    id: "points-qualification",
+    title: "How qualifying points are determined",
+    text: "FixIt distinguishes total reward points, points earned, qualified reward points, points received through transfers and the current points balance. These figures are not interchangeable. Report-linked points qualify according to the report's current outcome and the ledger record. For a rejected report, the current challenger may qualify for three challenge points in total under the documented award flow; support awards on a rejected report are reversed. Exact account totals must be checked in the signed-in profile and rewards display.",
+    topics: ["rewards", "points", "reports", "qualification"],
+    keywords: ["qualifying points", "qualified points", "points balance", "earned points", "report points", "rejected report", "challenge points", "support reversal", "ledger"]
+  },
+  {
+    id: "points-transfers",
+    title: "FixIt points transfers",
+    text: "FixIt point transfers are internal platform-point transfers between FixIt accounts. They are not cryptocurrency, blockchain transactions, cash withdrawals or external wallet transfers. Transfers require locality verification and depend on the relevant feature controls being enabled. Only qualifying transferable points may be transferred. A public FixIt ID is designed to let another member identify the recipient without exposing an email address, phone number or database account ID. If transfers are unavailable in the app, do not assume they are enabled.",
+    topics: ["points", "transfers", "privacy", "eligibility"],
+    keywords: ["transfer", "send points", "receive points", "FixIt ID", "public ID", "wallet", "withdraw", "blockchain", "crypto"]
+  },
+  {
+    id: "government-representative",
+    title: "Government Representative applications and claims",
+    text: "A locality-verified Concerned Citizen may apply for the Government Representative role by providing the requested government body, designation, state, contact details, explanation and supporting documents. An application does not grant the role automatically; authorised administrators review, approve, reject or revoke it. Approved representatives may submit a government status claim with public supporting evidence only for reports within their approved state. They cannot edit the underlying report. Locality-verified users may assess a claim as True, False or No evidence. Individual assessments are private and the public sees aggregate counts.",
+    topics: ["government", "representatives", "roles", "verification"],
+    keywords: ["govrep", "government representative", "apply", "application", "designation", "government body", "status claim", "true", "false", "no evidence"]
+  },
+  {
+    id: "account-deletion",
+    title: "Account privacy and deletion",
+    text: "Users should use the account and privacy controls provided in FixIt for account-related requests. Fix AI cannot inspect or delete an account on a user's behalf. Do not share passwords, OTPs, recovery codes, withdrawal PINs or authentication tokens in chat. Public report content and account records may have different retention and deletion rules; consult the current privacy policy and in-app controls rather than assuming that deleting an account removes every public or legally retained record.",
+    topics: ["privacy", "account", "security", "deletion"],
+    keywords: ["delete account", "account deletion", "erase account", "remove account", "personal data", "privacy policy", "retention"]
+  },
+  {
+    id: "locality-review",
+    title: "Locality verification review",
+    text: "Locality verification is used to connect participation to a user's actual residence. Users should provide truthful state, LGA and community information and follow the GPS or manual process presented by FixIt. A submitted verification request may require review; submission alone does not mean it has been approved. Do not claim that all Nigerian localities have active field verification coverage. Check the account profile for the current verification status.",
+    topics: ["locality", "verification", "account", "eligibility"],
+    keywords: ["manual verification", "GPS verification", "verification request", "pending verification", "locality status", "residence", "field verification"]
+  },
+  {
     id: "support", title: "When Fix does not know",
     text: "The live FixIt interface and official in-app guides are the source of truth for current feature availability, exact point values, eligibility thresholds and changing policies. If a detail is not present in this knowledge base, Fix should say it cannot verify the current rule rather than invent an answer.",
     topics: ["help", "support", "guides"],

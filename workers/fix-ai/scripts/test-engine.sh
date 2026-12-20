@@ -23,5 +23,16 @@ assert.equal(unknown.needsClarification, true);
 assert.equal(unknown.evidence.length, 0);
 const followUp = answerFixIt({ message: 'And what about eligibility?', history: [{ role: 'user', content: 'Tell me about locality verification' }] });
 assert.ok(followUp.evidence.some(x => x.id === 'locality'));
-console.log('Fix AI engine tests passed (6 scenarios).');
+
+const poll = answerFixIt({ message: 'When can I see poll results and who can vote?' });
+assert.ok(poll.evidence.some(x => x.id === 'poll-eligibility-results'));
+const referralRules = answerFixIt({ message: 'When does a referral earn the 3 points?' });
+assert.ok(referralRules.evidence.some(x => x.id === 'referral-qualification'));
+const challenge = answerFixIt({ message: 'What is the difference between supporting and challenging a report?' });
+assert.ok(challenge.evidence.some(x => x.id === 'report-support-challenge'));
+const transfers = answerFixIt({ message: 'Can I transfer my FixIt points to another user?' });
+assert.ok(transfers.evidence.some(x => x.id === 'points-transfers'));
+const govrep = answerFixIt({ message: 'How do I apply to become a government representative?' });
+assert.ok(govrep.evidence.some(x => x.id === 'government-representative'));
+console.log('Fix AI engine tests passed (11 scenarios).');
 NODE
