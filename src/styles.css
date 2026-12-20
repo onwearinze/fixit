@@ -305,10 +305,3 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
 
 /* Native social sharing controls for the five public information sections */
 .section-share-row{display:flex;justify-content:flex-start;margin-top:10px}.section-share-button{display:inline-flex;align-items:center;gap:7px;min-height:34px}.section-share-button svg{flex:none}
-
-
-/* FixIt native safe-area support */
-.app-shell {
-  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-  padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-}
