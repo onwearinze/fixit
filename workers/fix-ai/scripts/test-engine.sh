@@ -4,7 +4,7 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
-tsc --strict --target ES2022 --module commonjs --moduleResolution node --outDir "$TMP" src/engine.ts src/knowledge.ts
+"$ROOT/node_modules/.bin/tsc" --strict --target ES2022 --module commonjs --moduleResolution node --outDir "$TMP" src/engine.ts src/knowledge.ts
 node - "$TMP/engine.js" <<'NODE'
 const assert = require('node:assert/strict');
 const { answerFixIt } = require(process.argv[2]);

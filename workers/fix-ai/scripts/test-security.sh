@@ -6,7 +6,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
 
-tsc --strict --target ES2022 --module commonjs --moduleResolution node \
+"$ROOT/node_modules/.bin/tsc" --strict --target ES2022 --module commonjs --moduleResolution node \
   --lib ES2022,DOM --outDir "$TMP" src/index.ts src/engine.ts src/knowledge.ts
 
 node - "$TMP/index.js" "$ROOT/../../supabase/migrations/20261220220000_fix_ai_rate_limit.sql" <<'NODE'
