@@ -24,6 +24,18 @@ assert.equal(unknown.evidence.length, 0);
 const followUp = answerFixIt({ message: 'And what about eligibility?', history: [{ role: 'user', content: 'Tell me about locality verification' }] });
 assert.ok(followUp.evidence.some(x => x.id === 'locality'));
 
+const publicGuide = answerFixIt({
+  message: 'How do I use the public guide to install FixIt on my phone?',
+  publicKnowledge: [{
+    id: 'public-completeguide',
+    title: 'FixIt 9ja Complete Guide',
+    text: 'Install FixIt on your phone by opening the official website and using the browser Add to Home screen or Install app option.',
+    topics: ['complete guide', 'installation'],
+    keywords: ['install', 'phone', 'PWA', 'home screen']
+  }]
+});
+assert.ok(publicGuide.evidence.some(x => x.id === 'public-completeguide'));
+
 const poll = answerFixIt({ message: 'When can I see poll results and who can vote?' });
 assert.ok(poll.evidence.some(x => x.id === 'poll-eligibility-results'));
 const referralRules = answerFixIt({ message: 'When does a referral earn the 3 points?' });
