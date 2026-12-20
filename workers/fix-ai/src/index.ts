@@ -1,5 +1,6 @@
 import { answerFixIt, type ChatTurn } from "./engine";
 import type { KnowledgeEntry } from "./knowledge";
+import { loadLiveContext } from "./live-data";
 
 interface Env {
   SUPABASE_URL: string;
@@ -464,12 +465,25 @@ export default {
         : [];
 
       const publicKnowledge = await loadPublicKnowledge(env);
+      const liveData = await loadLiveContext(env, message);
+
+      if (liveData.status === "unavailable") {
+        return json({
+          reply: "I couldn't verify the current public FixIt records because the live data source is temporarily unavailable. I won't guess about current reports, projects or polls. Please try again shortly.",
+          intent: "live-data-unavailable",
+          evidence: [],
+          confidence: 0.1,
+          needsClarification: false,
+          liveDataStatus: "unavailable",
+        }, 200, headers);
+      }
 
       const result = answerFixIt({
         message,
         history,
         personalMemory,
         publicKnowledge,
+        liveContext: liveData.status === "available" ? liveData.text : undefined,
       });
 
       return json({
@@ -478,6 +492,8 @@ export default {
         evidence: result.evidence,
         confidence: result.confidence,
         needsClarification: result.needsClarification,
+        liveDataStatus: liveData.status,
+        liveDataUpdatedAt: liveData.updatedAt || null,
       }, 200, headers);
 
     } catch (error) {
