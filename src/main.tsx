@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { registerNativeAuthCallback } from './lib/nativeAuth';
+import { NativePushLifecycle } from './components/NativePushLifecycle';
 import App from './App';
 import './styles.css';
 
@@ -52,7 +53,7 @@ function NativeStartup() {
     };
   }, []);
 
-  return <App />;
+  return <><NativePushLifecycle /><App /></>;
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
