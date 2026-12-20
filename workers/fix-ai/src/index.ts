@@ -178,9 +178,9 @@ async function loadPublicKnowledge(env: Env): Promise<KnowledgeEntry[]> {
       {
         id: "public-voting",
         title: "Voting, public polls and mock elections",
-        text: "FixIt Voting contains public-issue polls and mock-election exercises. Polls may be scoped nationally, by state, LGA or community. Participation requires a signed-in account with locality verification and a locality matching the poll scope. Each eligible account may cast one ballot per poll. Individual ballots are private. Participants who have voted may view aggregate results after the poll reaches at least 20 ballots. Small demographic or geographic groups may be suppressed to protect privacy. FixIt polls and mock elections are not official government election results or substitutes for elections conducted by authorised electoral bodies.",
+        text: "FixIt Voting contains public-issue polls and mock-election exercises. Polls may be scoped nationally, by state, LGA or community. Participation requires a signed-in account with locality verification and a locality matching the poll scope. Each eligible account may cast one ballot per poll. Individual ballots are private. Aggregate poll results are subject to FixIt's signed-in participant and administrator access rules. Small demographic or geographic groups may be suppressed to protect privacy. FixIt polls and mock elections are not official government election results or substitutes for elections conducted by authorised electoral bodies.",
         topics: ["voting", "polls", "elections", "ballots", "results"],
-        keywords: ["voting", "poll", "polls", "mock election", "presidential", "ballot", "candidate", "results", "20 ballots", "eligibility"]
+        keywords: ["voting", "poll", "polls", "mock election", "presidential", "ballot", "candidate", "results", "eligibility"]
       },
       {
         id: "public-privacy-policy",
@@ -478,12 +478,22 @@ export default {
         }, 200, headers);
       }
 
+      const liveKnowledge: KnowledgeEntry[] =
+        liveData.status === "available" && liveData.text
+          ? [{
+              id: "live-fixit-public-data",
+              title: "Current public FixIt reports, projects and polls",
+              text: liveData.text,
+              topics: ["reports", "impact", "projects", "polls", "voting", "live public data"],
+              keywords: [...new Set((message.toLowerCase().match(/[a-z0-9]{3,}/g) || []))],
+            }]
+          : [];
+
       const result = answerFixIt({
         message,
         history,
         personalMemory,
-        publicKnowledge,
-        liveContext: liveData.status === "available" ? liveData.text : undefined,
+        publicKnowledge: [...publicKnowledge, ...liveKnowledge],
       });
 
       return json({

@@ -12,7 +12,7 @@ export type LiveDataResult = {
 };
 
 const STOP = new Set((
-  "a an and are as at be been but by can could did do does for from had has have how i in is it its me my of on or our please should so that the their them then there these they this to was we were what when where which who why will with would you your fix fixit the latest current recent today now happening show tell me about public reports report need needs community communities issue issues project projects impact intervention interventions funding milestone milestones progress poll polls voting vote votes election elections candidate candidates option options open active ongoing closed resolved status"
+  "a an and are as at be been but by can could did do does for from had has have how i in is it its me my of on or our please should so that the their them then there these they this to was we were what when where which who why will with would you your fix fixit the latest current recent today now happening show tell me about public reports report need needs community communities issue issues project projects impact intervention interventions funding milestone milestones progress poll polls voting vote votes election elections candidate candidates option options open active ongoing closed resolved status right currently trending updates"
 ).split(" "));
 
 const OPEN_REPORTS = new Set([
@@ -177,7 +177,7 @@ async function loadImpact(
   message: string,
   location: string,
 ): Promise<string> {
-  const [projects, milestones] = await Promise.all([
+  const [projects, milestones, relatedReports] = await Promise.all([
     readRows(env, "fixit_impact_projects", {
       select: "id,title,summary,state,lga,community,category,status,budget_amount,amount_raised,currency,public_partner,target_date,completed_at,created_at,updated_at",
       order: "created_at.desc",
@@ -188,6 +188,11 @@ async function loadImpact(
       order: "created_at.desc",
       limit: "100",
     }),
+    readRows(env, "needs_with_metrics", {
+      select: "id,state,lga,community",
+      order: "created_at.desc",
+      limit: "100",
+    }),
   ]);
 
   const terms = searchTerms(message, location);
@@ -195,8 +200,18 @@ async function loadImpact(
     .filter(row => matchesLocation(row, location) && matchesTerms(row, terms))
     .slice(0, 12);
 
+  const relatedNeedIds = new Set(
+    relatedReports
+      .filter(row => matchesLocation(row, location))
+      .map(row => str(row.id))
+      .filter(Boolean),
+  );
+
   const selectedMilestones = milestones
-    .filter(row => matchesTerms(row, terms))
+    .filter(row =>
+      relatedNeedIds.has(str(row.need_id)) &&
+      matchesTerms(row, terms)
+    )
     .slice(0, 15);
 
   const projectIds = selectedProjects.map(row => str(row.id)).filter(Boolean);

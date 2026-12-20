@@ -91,9 +91,9 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
   {
     id: "poll-eligibility-results",
     title: "Poll eligibility, ballots and results",
-    text: "FixIt public-issue polls may be scoped to a community, LGA, state or the nation. The server checks a participant's verified profile locality against the poll scope. Presidential mock-election polls are national polls and require a signed-in account with a FixIt-verified locality. Each verified account may cast one ballot per poll. Individual ballots are private. A participant who has voted may view aggregate results after the poll reaches at least 20 ballots; participants who have not voted cannot view those results. Administrators may inspect aggregate results while a poll is running. FixIt polls and mock elections are not official government election results.",
+    text: "FixIt public-issue polls may be scoped to a community, LGA, state or the nation. The server checks a participant's verified profile locality against the poll scope. Presidential mock-election polls are national polls and require a signed-in account with a FixIt-verified locality. Each verified account may cast one ballot per poll. Individual ballots are private. A participant who has voted may view aggregate results under the poll's access rules; participants who have not voted cannot view those results. Administrators may inspect aggregate results while a poll is running. FixIt polls and mock elections are not official government election results.",
     topics: ["polls", "voting", "eligibility", "privacy", "results"],
-    keywords: ["poll", "vote", "ballot", "20 votes", "20 ballots", "results", "presidential", "mock election", "scope", "one vote", "voting eligibility"]
+    keywords: ["poll", "vote", "ballot",  "results", "presidential", "mock election", "scope", "one vote", "voting eligibility"]
   },
   {
     id: "referral-qualification",
