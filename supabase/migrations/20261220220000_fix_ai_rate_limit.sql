@@ -13,19 +13,19 @@ create or replace function public.fix_ai_allow_request()
 returns boolean
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = ''
 as $$
 declare
   v_user_id uuid := auth.uid();
   v_started_at timestamptz;
   v_count integer;
-  v_now timestamptz := clock_timestamp();
+  v_now timestamptz := pg_catalog.clock_timestamp();
 begin
   if v_user_id is null then
     return false;
   end if;
 
-  perform pg_advisory_xact_lock(hashtext(v_user_id::text));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(v_user_id::text));
 
   select window_started_at, request_count
     into v_started_at, v_count
@@ -58,7 +58,14 @@ begin
 end;
 $$;
 
-revoke all on function public.fix_ai_allow_request() from public, anon;
+-- The RPC is intentionally callable by signed-in users, but only performs
+-- a caller-scoped counter check and returns a boolean. It never returns rows.
+-- Keep its privileged owner explicit and remove inherited/default execution.
+alter function public.fix_ai_allow_request() owner to postgres;
+
+revoke all on function public.fix_ai_allow_request()
+  from public, anon, authenticated, service_role;
+
 grant execute on function public.fix_ai_allow_request() to authenticated;
 
 comment on function public.fix_ai_allow_request() is

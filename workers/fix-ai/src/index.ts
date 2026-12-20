@@ -28,7 +28,7 @@ const JSON_HEADERS = {
   "X-Content-Type-Options": "nosniff",
 };
 
-function cors(origin: string, env: Env): Record<string, string> {
+export function cors(origin: string, env: Env): Record<string, string> {
   const allowed = (env.ALLOWED_ORIGINS || "")
     .split(",").map(x => x.trim()).filter(Boolean);
 
