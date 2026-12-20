@@ -51,17 +51,13 @@ jobs:
 
       - name: Build web application
         run: |
-          if [ -z "$VITE_SUPABASE_URL" ]; then
-            echo "::error::VITE_SUPABASE_URL secret is missing."
-            exit 1
-          fi
           if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
             echo "::error::VITE_SUPABASE_ANON_KEY secret is missing."
             exit 1
           fi
           npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_URL: https://ebfjtsswpxlgciozllsg.supabase.co
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
           VITE_SOCIAL_PREVIEW_BASE_URL: ${{ secrets.VITE_SOCIAL_PREVIEW_BASE_URL }}
