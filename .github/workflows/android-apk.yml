@@ -55,8 +55,8 @@ jobs:
             echo "::error::VITE_SUPABASE_URL secret is missing."
             exit 1
           fi
-          if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Supabase publishable key secret is missing."
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::VITE_SUPABASE_ANON_KEY secret is missing."
             exit 1
           fi
           npm run build
