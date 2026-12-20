@@ -43,30 +43,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Generate FixIt native icons and splash screens
+      - name: Verify committed FixIt launcher assets
         run: |
           test -f resources/icon.png
-          test -f resources/splash.png
-          npm exec --yes --package=@capacitor/assets@4 -- capacitor-assets generate --android --ios
-          # Use the complete FixIt logo as the adaptive icon foreground.
-          # Remove the separately generated solid background layer.
-          python3 - <<'PYICON'
-          from pathlib import Path
-
-          base = Path("android/app/src/main/res")
-          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-              p = base / "mipmap-anydpi-v26" / name
-              s = p.read_text()
-              s = s.replace(
-                  '@color/ic_launcher_background',
-                  '@android:color/transparent'
-              )
-              p.write_text(s)
-
-          background = base / "values/ic_launcher_background.xml"
-          if background.exists():
-              background.unlink()
-          PYICON
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
       - name: Build web application
         run: |
