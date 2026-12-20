@@ -201,18 +201,53 @@ export default {
         }, 401, headers);
       }
 
-      const contentLength = Number(
-        request.headers.get("Content-Length") || 0,
-      );
+      if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+        return json({ error: "Content-Type must be application/json." }, 415, headers);
+      }
 
-      if (contentLength > 32_000) {
+      const contentLength = Number(request.headers.get("Content-Length") || 0);
+      if (Number.isFinite(contentLength) && contentLength > 32_000) {
         return json({ error: "Request is too large." }, 413, headers);
       }
 
-      const body = await request.json() as {
-        message?: unknown;
-        conversationId?: unknown;
-      };
+      if (!request.body) {
+        return json({ error: "Request body is required." }, 400, headers);
+      }
+
+      const reader = request.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+
+          if (totalBytes > 32_000) {
+            await reader.cancel();
+            return json({ error: "Request is too large." }, 413, headers);
+          }
+
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+
+      const bodyBytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bodyBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      let body: { message?: unknown; conversationId?: unknown };
+      try {
+        body = JSON.parse(new TextDecoder().decode(bodyBytes));
+      } catch {
+        return json({ error: "Invalid JSON request body." }, 400, headers);
+      }
       const conversationId = typeof body.conversationId === "string"
         ? body.conversationId
         : "";
@@ -232,6 +267,33 @@ export default {
         return json({
           error: "Enter a message of 1–4000 characters.",
         }, 400, headers);
+      }
+
+      // Enforce an atomic per-user request limit using the caller's JWT.
+      const rateResponse = await fetch(
+        apiUrl(env, "/rest/v1/rpc/fix_ai_allow_request"),
+        {
+          method: "POST",
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            Authorization: authorization,
+            "Content-Type": "application/json",
+          },
+          body: "{}",
+        },
+      );
+
+      if (!rateResponse.ok) {
+        throw new Error("Fix request protection could not be verified.");
+      }
+
+      const allowed = await rateResponse.json();
+      if (allowed !== true) {
+        return json(
+          { error: "You've reached the Fix request limit. Please try again in a minute." },
+          429,
+          { ...headers, "Retry-After": "60" },
+        );
       }
 
       // All private context is loaded server-side under the caller's JWT.

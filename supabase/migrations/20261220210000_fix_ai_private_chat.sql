@@ -1,8 +1,8 @@
 -- Fix AI private chat storage. Every row is owned by one authenticated FixIt user.
 create table if not exists public.fix_ai_user_settings (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  history_enabled boolean not null default true,
-  memory_enabled boolean not null default true,
+  history_enabled boolean not null default false,
+  memory_enabled boolean not null default false,
   personal_memory text not null default '' check (char_length(personal_memory) <= 2000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

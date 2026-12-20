@@ -17,8 +17,8 @@ export function FixAssistant({ userId }: { userId: string | null }) {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversation, setConversation] = useState<Conversation | null>(null);
-  const [historyEnabled, setHistoryEnabled] = useState(true);
-  const [memoryEnabled, setMemoryEnabled] = useState(true);
+  const [historyEnabled, setHistoryEnabled] = useState(false);
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [personalMemory, setPersonalMemory] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
