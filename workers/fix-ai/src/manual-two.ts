@@ -46,7 +46,6 @@ async function readPublic(
     const response = await fetch(url, {
       headers: {
         apikey: env.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(20000),
