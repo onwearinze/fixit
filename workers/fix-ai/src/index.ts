@@ -715,12 +715,12 @@ export default {
       const authorization = request.headers.get("Authorization") || "";
 
       if (!/^Bearer\s+\S+$/i.test(authorization)) {
-        return json({ error: "A valid admin session is required." }, 401);
+        return json({ error: "A valid admin session is required." }, 401, headers);
       }
 
       const user = await verifyUser(env, authorization);
       if (!user) {
-        return json({ error: "A valid admin session is required." }, 401);
+        return json({ error: "A valid admin session is required." }, 401, headers);
       }
 
       try {
@@ -743,27 +743,27 @@ export default {
             adminResponse.status,
             (await adminResponse.text()).slice(0, 500),
           );
-          return json({ error: "Admin authorization could not be verified." }, 503);
+          return json({ error: "Admin authorization could not be verified." }, 503, headers);
         }
 
         const isAdmin = await adminResponse.json();
         if (isAdmin !== true) {
-          return json({ error: "Admin access required." }, 403);
+          return json({ error: "Admin access required." }, 403, headers);
         }
 
         if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-          return json({ error: "Knowledge indexing is not configured." }, 503);
+          return json({ error: "Knowledge indexing is not configured." }, 503, headers);
         }
 
         const entries = await loadPublicKnowledge(env);
         const indexedChunks = await reindexKnowledge(env, entries);
-        return json({ ok: true, indexedChunks }, 200);
+        return json({ ok: true, indexedChunks }, 200, headers);
       } catch (error) {
         console.error(
           "Fix AI reindex failed:",
           error instanceof Error ? error.message : "unknown error",
         );
-        return json({ error: "Knowledge indexing failed." }, 500);
+        return json({ error: "Knowledge indexing failed." }, 500, headers);
       }
     }
 
