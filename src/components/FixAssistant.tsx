@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, PointerEvent } from 'react';
 import { X, Send, Minus, Settings2, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; created_at?: string };
 type Conversation = { id: string; title: string; updated_at: string };
@@ -259,7 +261,14 @@ export function FixAssistant({ userId }: { userId: string | null }) {
       </div> : <>
         <div className="fix-ai-messages">
           {!messages.length && <div className="fix-ai-welcome"><b>Hello. I’m Fix.</b><p>I can help you understand FixIt, participate responsibly and navigate community reporting, verification, rewards and other platform features.</p></div>}
-          {orderedMessages.map(m => <article key={m.id} className={`fix-ai-message ${m.role}`}><span>{m.role === 'user' ? 'You' : 'Fix'}</span><p>{m.content}</p></article>)}
+          {orderedMessages.map(m => <article key={m.id} className={`fix-ai-message ${m.role}`}>
+            <span>{m.role === 'user' ? 'You' : 'Fix'}</span>
+            {m.role === 'assistant' ? (
+              <div className="fix-ai-markdown">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+              </div>
+            ) : <p>{m.content}</p>}
+          </article>)}
           {busy && <div className="fix-ai-typing">Fix is thinking…</div>}
           <div ref={endRef}/>
         </div>

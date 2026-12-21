@@ -214,10 +214,36 @@ export function answerFixIt(input: EngineInput): EngineResult {
           item.entry.semanticScore >= 0.38;
       }
       return item.score >= 0.45;
-    })
+    });
+
+  // Keep vector-search results in their actual similarity order.
+  // Do not let keyword scores reshuffle semantically ranked chunks.
+  const semanticRanked = ranked
+    .filter(item => item.entry.semanticScore !== undefined)
+    .sort((a, b) =>
+      Number(b.entry.semanticScore) - Number(a.entry.semanticScore)
+    );
+
+  const lexicalRanked = ranked
+    .filter(item => item.entry.semanticScore === undefined)
     .sort((a, b) => b.score - a.score);
 
-  const useful = ranked.slice(0, 5);
+  const orderedRanked = [...semanticRanked, ...lexicalRanked];
+
+  // Procedural FixIt instructions must come from the authoritative manual.
+  const procedureEvidence = intent === "procedure"
+    ? orderedRanked.filter(item =>
+        item.entry.id.startsWith("authoritative-manual-") ||
+        item.entry.topics.some(topic =>
+          /authoritative manual/i.test(topic)
+        ) ||
+        item.entry.topics.some(topic =>
+          topic.toLowerCase() === "manual"
+        )
+      )
+    : orderedRanked;
+
+  const useful = procedureEvidence.slice(0, 5);
   const evidence = useful.map(item => ({
     id: item.entry.id,
     title: item.entry.title,

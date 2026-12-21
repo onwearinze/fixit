@@ -585,6 +585,52 @@ function sanitizeEphemeralHistory(value: unknown): ChatTurn[] {
   });
 }
 
+function extractFinishReason(value: unknown, depth = 0): string {
+  if (depth > 6 || !value || typeof value !== "object") return "";
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = extractFinishReason(item, depth + 1);
+      if (found) return found;
+    }
+    return "";
+  }
+
+  const object = value as Record<string, unknown>;
+
+  for (const key of ["finish_reason", "finishReason", "stop_reason", "stopReason"]) {
+    const candidate = object[key];
+    if (typeof candidate === "string" && candidate.trim()) {
+      return candidate.trim().toLowerCase();
+    }
+  }
+
+  for (const key of ["choices", "response", "result", "data", "output"]) {
+    const found = extractFinishReason(object[key], depth + 1);
+    if (found) return found;
+  }
+
+  return "";
+}
+
+function looksIncomplete(text: string): boolean {
+  const value = text.trim();
+  if (!value) return true;
+
+  // An unmatched Markdown code fence is a strong truncation signal.
+  const fences = value.match(/```/g) || [];
+  if (fences.length % 2 !== 0) return true;
+
+  // Do not accept an answer that visibly ends mid-sentence or mid-instruction.
+  if (/[,:;\-–—]$/.test(value)) return true;
+  if (/\b(and|or|but|because|with|to|for|from|including|such as|which|that|then|by)\s*$/i.test(value)) {
+    return true;
+  }
+
+  // Normal prose should end with terminal punctuation or a closing delimiter.
+  return !/[.!?…)"'”’\]}]$/.test(value);
+}
+
 function extractModelText(value: unknown, depth = 0): string {
   if (depth > 6 || value == null) return "";
 
@@ -683,6 +729,7 @@ Understand what the user is actually asking. Give a direct, natural, useful answ
 
 GROUNDING AND ACCURACY
 Use official FixIt sources as the authority for FixIt features, policies, eligibility, procedures, point values and platform rules. Treat external news reports as reporting, not as FixIt policy.
+For step-by-step FixIt procedures, rely on the retrieved authoritative FixIt manual. Do not invent menu names, buttons, screens, navigation paths, verification steps or other procedures. If the manual does not establish a particular step, say that the available manual does not specify it. Clearly separate confirmed steps from general suggestions.
 ${currentAffairsGuidance}
 Never invent platform features, account status, current figures, policies, deadlines or eligibility.
 Live records are time-sensitive. Treat their supplied retrieval timestamp as the time they were checked.
@@ -727,11 +774,11 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
 
     const raw = await env.AI.run(FIX_AI_MODEL, {
       messages,
-      max_tokens: 1200,
+      max_tokens: 1800,
       temperature: 0.35,
     });
 
-    const reply = extractModelText(raw);
+    let reply = extractModelText(raw);
 
     if (!reply || reply.length > 10000) {
       const responseKeys =
@@ -747,6 +794,72 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
         responseLength: reply.length,
       }));
       return null;
+    }
+
+    const finishReason = extractFinishReason(raw);
+    const stoppedForLength =
+      /length|max[_ -]?tokens|max[_ -]?output/i.test(finishReason);
+
+    if (stoppedForLength || looksIncomplete(reply)) {
+      console.warn("Fix AI answer appears incomplete; attempting one continuation.", JSON.stringify({
+        requestId,
+        model: FIX_AI_MODEL,
+        finishReason: finishReason || "not supplied",
+        partialLength: reply.length,
+      }));
+
+      const continuationMessages = [
+        ...messages,
+        { role: "assistant" as const, content: reply },
+        {
+          role: "user" as const,
+          content:
+            "Continue the answer from exactly where it stopped. " +
+            "Do not repeat the previous text or restart the introduction. " +
+            "Finish every remaining step and the conclusion. " +
+            "Keep all FixIt procedures grounded in the authoritative manual. " +
+            "If the available source does not establish a step, say so instead of guessing.",
+        },
+      ];
+
+      try {
+        const continuationRaw = await env.AI.run(FIX_AI_MODEL, {
+          messages: continuationMessages,
+          max_tokens: 1000,
+          temperature: 0.25,
+        });
+
+        const continuation = extractModelText(continuationRaw);
+
+        if (!continuation || continuation.length > 7000) {
+          console.error("Fix AI continuation returned no usable text.", JSON.stringify({
+            requestId,
+            model: FIX_AI_MODEL,
+            finishReason: extractFinishReason(continuationRaw),
+          }));
+          return null;
+        }
+
+        reply = `${reply.trim()}\n\n${continuation.trim()}`;
+
+        if (looksIncomplete(reply)) {
+          console.error("Fix AI answer remains incomplete after its single continuation.", JSON.stringify({
+            requestId,
+            model: FIX_AI_MODEL,
+            finishReason: extractFinishReason(continuationRaw),
+            combinedLength: reply.length,
+          }));
+          return null;
+        }
+      } catch (error) {
+        console.error("Fix AI continuation failed.", JSON.stringify({
+          requestId,
+          model: FIX_AI_MODEL,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          errorMessage: error instanceof Error ? error.message : String(error),
+        }));
+        return null;
+      }
     }
 
     return reply;
