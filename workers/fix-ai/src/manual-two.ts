@@ -462,7 +462,32 @@ export async function refreshManualTwo(env: Env): Promise<number> {
     }));
   }
 
-  const payload = chunks.map(c => ({
+  const uniqueChunks = new Map<string, Chunk>();
+  let duplicateChunkCount = 0;
+
+  for (const chunk of chunks) {
+    const existing = uniqueChunks.get(chunk.chunk_id);
+
+    if (existing) {
+      if (
+        existing.source_type !== chunk.source_type ||
+        existing.source_id !== chunk.source_id ||
+        existing.content_hash !== chunk.content_hash ||
+        existing.content !== chunk.content
+      ) {
+        throw new Error(
+          `Manual 2 chunk ID collision with conflicting content: ${chunk.chunk_id}`,
+        );
+      }
+
+      duplicateChunkCount++;
+      continue;
+    }
+
+    uniqueChunks.set(chunk.chunk_id, chunk);
+  }
+
+  const payload = [...uniqueChunks.values()].map(c => ({
     chunk_id: c.chunk_id,
     source_type: c.source_type,
     source_id: c.source_id,
@@ -470,6 +495,13 @@ export async function refreshManualTwo(env: Env): Promise<number> {
     content: c.content,
     content_hash: c.content_hash,
     embedding: c.embedding,
+  }));
+
+  console.info("Manual 2 duplicate chunk check:", JSON.stringify({
+    runId,
+    originalChunks: chunks.length,
+    uniqueChunks: payload.length,
+    duplicateChunkCount,
   }));
 
   console.info("Manual 2 snapshot commit started:", JSON.stringify({
