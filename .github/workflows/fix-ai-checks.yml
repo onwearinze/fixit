@@ -10,7 +10,7 @@ on:
       - ".github/workflows/fix-ai-checks.yml"
   pull_request:
     branches:
-      - feature/fix-ai-foundation
+      - main
     paths:
       - "workers/fix-ai/**"
       - "supabase/migrations/*fix_ai*"
