@@ -135,14 +135,18 @@ export async function reindexKnowledge(
     }
   }
 
-  if (!prepared.length) {
+  const uniquePrepared = Array.from(
+    new Map(prepared.map(item => [item.chunk_id, item])).values(),
+  );
+
+  if (!uniquePrepared.length) {
     throw new Error("No public knowledge was available to index.");
   }
 
   const chunks: IndexChunk[] = [];
 
-  for (let offset = 0; offset < prepared.length; offset += 8) {
-    const batch = prepared.slice(offset, offset + 8);
+  for (let offset = 0; offset < uniquePrepared.length; offset += 8) {
+    const batch = uniquePrepared.slice(offset, offset + 8);
     const vectors = await embed(
       env,
       batch.map(item => `${item.title}\n\n${item.content}`),
