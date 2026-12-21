@@ -1,4 +1,12 @@
-import { KNOWLEDGE, type KnowledgeEntry } from "./knowledge";
+export type KnowledgeEntry = {
+  id: string;
+  title: string;
+  text: string;
+  topics: string[];
+  keywords: string[];
+  steps?: string[];
+  caution?: string;
+};
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type EngineInput = { message: string; history?: ChatTurn[]; personalMemory?: string; publicKnowledge?: KnowledgeEntry[] };
@@ -127,7 +135,7 @@ export function answerFixIt(input: EngineInput): EngineResult {
   const history = (Array.isArray(input.history) ? input.history : []).slice(-12).filter(t => t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string");
   if (!message) return { reply: "Please enter a question about FixIt.", intent: "empty", evidence: [], confidence: 1, needsClarification: true };
   const contextual = resolveFollowUp(message, history);
-  const corpus = [...KNOWLEDGE, ...(Array.isArray(input.publicKnowledge) ? input.publicKnowledge : [])].slice(0, 80);
+  const corpus = (Array.isArray(input.publicKnowledge) ? input.publicKnowledge : []).slice(0, 200);
   const ranked = corpus.map(entry => scoreEntry(contextual, entry, corpus)).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
   const intent = classify(message, ranked);
   return compose(message, intent, ranked, String(input.personalMemory || "").slice(0, 2000));

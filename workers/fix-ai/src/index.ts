@@ -1,5 +1,4 @@
-import { answerFixIt, type ChatTurn } from "./engine";
-import type { KnowledgeEntry } from "./knowledge";
+import { answerFixIt, type ChatTurn, type KnowledgeEntry } from "./engine";
 import { loadLiveContext } from "./live-data";
 
 interface Env {
@@ -70,157 +69,380 @@ function apiUrl(env: Env, path: string): string {
   return `${env.SUPABASE_URL.replace(/\/$/, "")}${path}`;
 }
 
-async function loadPublicKnowledge(env: Env): Promise<KnowledgeEntry[]> {
-  const headers = {
-    apikey: env.SUPABASE_ANON_KEY,
-    Accept: "application/json",
-  };
 
-  async function readPublicRows(
-    table: string,
-    params: Record<string, string>,
-  ): Promise<Record<string, unknown>[]> {
-    const url = new URL(apiUrl(env, `/rest/v1/${table}`));
-    for (const [key, value] of Object.entries(params)) {
-      url.searchParams.set(key, value);
+function decodeFeedText(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function manualEntries(markdown: string): KnowledgeEntry[] {
+  const sections = markdown
+    .replace(/\r\n/g, "\n")
+    .trim()
+    .split(/(?=^##\s+)/m)
+    .filter(Boolean);
+
+  const entries: KnowledgeEntry[] = [];
+
+  for (const section of sections) {
+    const heading =
+      section.match(/^#{1,3}\s+(.+)$/m)?.[1]?.trim() ||
+      "FixIt 9ja authoritative manual";
+
+    const paragraphs = section.split(/\n\s*\n/);
+    let chunks: string[] = [];
+    let chunkLength = 0;
+    let part = 1;
+
+    const saveChunk = () => {
+      const content = chunks.join("\n\n").trim();
+      if (!content) return;
+
+      const words = (heading + " " + content.slice(0, 3000))
+        .toLowerCase()
+        .match(/[a-z0-9][a-z0-9-]{2,}/g) || [];
+
+      entries.push({
+        id: `authoritative-manual-${entries.length + 1}`,
+        title: heading + (part > 1 ? ` — part ${part}` : ""),
+        text: content,
+        topics: ["FixIt 9ja", "authoritative manual", heading],
+        keywords: [...new Set(words)].slice(0, 150),
+      });
+
+      part++;
+      chunks = [];
+      chunkLength = 0;
+    };
+
+    for (const paragraph of paragraphs) {
+      const text = paragraph.trim();
+      if (!text) continue;
+
+      if (text.length > 5000) {
+        saveChunk();
+
+        for (let offset = 0; offset < text.length; offset += 5000) {
+          chunks = [text.slice(offset, offset + 5000)];
+          saveChunk();
+        }
+        continue;
+      }
+
+      if (chunkLength + text.length > 5000) saveChunk();
+
+      chunks.push(text);
+      chunkLength += text.length;
     }
 
-    const response = await fetch(url.toString(), { headers });
-    if (!response.ok) return [];
-    const rows = await response.json();
-    return Array.isArray(rows) ? rows as Record<string, unknown>[] : [];
+    saveChunk();
   }
+
+  return entries;
+}
+
+async function readPublicRows(
+  env: Env,
+  table: string,
+  params: Record<string, string>,
+): Promise<Record<string, unknown>[]> {
+  const url = new URL(apiUrl(env, `/rest/v1/${table}`));
+
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+
+  const response = await fetch(url.toString(), {
+    headers: {
+      apikey: env.SUPABASE_ANON_KEY,
+      Accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Public knowledge read failed: ${table}`);
+  }
+
+  const rows = await response.json();
+
+  return Array.isArray(rows)
+    ? rows as Record<string, unknown>[]
+    : [];
+}
+
+async function loadPublicKnowledge(env: Env): Promise<KnowledgeEntry[]> {
+  // The authoritative manual is mandatory.
+  const manualRows = await readPublicRows(
+    env,
+    "fix_ai_knowledge_documents",
+    {
+      select: "title,version,content_markdown,updated_at",
+      slug: "eq.fixit-9ja-authoritative-manual",
+      status: "eq.active",
+      limit: "1",
+    },
+  );
+
+  const manual = manualRows[0];
+
+  if (
+    !manual ||
+    typeof manual.content_markdown !== "string" ||
+    !manual.content_markdown.trim()
+  ) {
+    throw new Error("The active FixIt authoritative manual is missing.");
+  }
+
+  const entries = manualEntries(manual.content_markdown);
+
+  entries.unshift({
+    id: "fixit-manual-metadata",
+    title: String(manual.title || "FixIt 9ja authoritative manual"),
+    text:
+      `Authoritative manual version ${String(manual.version || "unknown")}. ` +
+      `Last updated ${String(manual.updated_at || "unknown")}.`,
+    topics: ["manual", "authority", "version"],
+    keywords: ["authoritative", "manual", "FixIt", "version"],
+  });
+
+  // Published website sections are supplementary. Their failure must
+  // never prevent Fix AI from using the authoritative manual.
+  const [pagesResult, videosResult] = await Promise.allSettled([
+    readPublicRows(env, "site_content", {
+      select: "content_key,title,body",
+      published: "eq.true",
+      limit: "200",
+    }),
+    readPublicRows(env, "fixit_video_guides", {
+      select: "title,description",
+      is_published: "eq.true",
+      order: "sort_order.asc",
+      limit: "100",
+    }),
+  ]);
+
+  if (pagesResult.status === "fulfilled") {
+    for (const row of pagesResult.value) {
+      const key = String(row.content_key || "");
+      const title = String(row.title || key).trim();
+      const body = String(row.body || "").trim();
+
+      if (!title || !body) continue;
+
+      const paragraphs = body.split(/\n\s*\n/);
+      let part = 1;
+
+      for (let offset = 0; offset < paragraphs.length; ) {
+        const chunk: string[] = [];
+        let size = 0;
+
+        while (
+          offset < paragraphs.length &&
+          size + paragraphs[offset].length <= 5000
+        ) {
+          chunk.push(paragraphs[offset]);
+          size += paragraphs[offset].length;
+          offset++;
+        }
+
+        if (!chunk.length) {
+          chunk.push(paragraphs[offset].slice(0, 5000));
+          paragraphs[offset] = paragraphs[offset].slice(5000);
+          if (!paragraphs[offset]) offset++;
+        }
+
+        const text = chunk.join("\n\n").trim();
+        const words = (title + " " + text.slice(0, 2500))
+          .toLowerCase()
+          .match(/[a-z0-9]{3,}/g) || [];
+
+        entries.push({
+          id: `published-site-${key || entries.length}-${part}`,
+          title: `Published FixIt website section: ${title}`,
+          text,
+          topics: ["published website", "public information", key],
+          keywords: [...new Set(words)].slice(0, 150),
+        });
+
+        part++;
+      }
+    }
+  } else {
+    console.error("Published site content unavailable.");
+  }
+
+  if (videosResult.status === "fulfilled" && videosResult.value.length) {
+    entries.push({
+      id: "published-fixit-video-guides",
+      title: "Published FixIt video guides",
+      text: videosResult.value
+        .map(row =>
+          [row.title, row.description].filter(Boolean).join(" — ")
+        )
+        .join("\n")
+        .slice(0, 18000),
+      topics: ["video guides", "tutorials", "walkthroughs"],
+      keywords: ["video", "guide", "tutorial", "walkthrough"],
+    });
+  } else if (videosResult.status === "rejected") {
+    console.error("Published video guides unavailable.");
+  }
+
+  return entries;
+}
+
+function asksForNigerianNews(message: string): boolean {
+  return /\b(news|headlines?|breaking news|current affairs|latest stories|latest news|today.s news|Nigerian politics)\b/i
+    .test(message);
+}
+
+function xmlField(block: string, name: string): string {
+  const expression = new RegExp(
+    `<(?:[a-z0-9_-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[a-z0-9_-]+:)?${name}>`,
+    "i",
+  );
+
+  const match = block.match(expression);
+
+  if (match) return decodeFeedText(match[1]);
+
+  if (name === "link") {
+    const atomLink = block.match(
+      /<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i,
+    );
+
+    if (atomLink) return atomLink[1];
+
+    const rssLink = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
+    if (rssLink) return decodeFeedText(rssLink[1]);
+  }
+
+  return "";
+}
+
+async function loadNigerianNews(env: Env): Promise<KnowledgeEntry[]> {
+  let feeds: Array<{
+    publisher?: string;
+    feed_url?: string;
+    category?: string;
+  }>;
 
   try {
-    const [pages, videos] = await Promise.all([
-      readPublicRows("site_content", {
-        select: "content_key,title,body",
-        published: "eq.true",
-        content_key: "in.(about,completeguide)",
-        limit: "2",
-      }),
-      readPublicRows("fixit_video_guides", {
-        select: "title,description",
-        is_published: "eq.true",
-        order: "sort_order.asc",
-        limit: "40",
-      }),
-    ]);
+    const rows = await readPublicRows(env, "fix_ai_rss_sources", {
+      select: "publisher,feed_url,category",
+      enabled: "eq.true",
+    });
 
-    const entries: KnowledgeEntry[] = [];
-
-    for (const row of pages) {
-      const key = String(row.content_key || "");
-      if (key !== "about" && key !== "completeguide") continue;
-
-      const title = String(row.title || (
-        key === "about" ? "About FixIt 9ja" : "FixIt 9ja Complete Guide"
-      ));
-      const body = String(row.body || "").slice(0, 24000);
-      if (!body.trim()) continue;
-
-      entries.push({
-        id: `public-${key}`,
-        title,
-        text: body,
-        topics: [
-          key,
-          "public section",
-          "FixIt",
-          "platform",
-          "community",
-          "guide",
-        ],
-        keywords: [
-          key,
-          key === "about" ? "mission purpose about us" : "complete manual instructions chapters",
-          "FixIt 9ja",
-          "public information",
-          "how to use FixIt",
-        ],
-      });
-    }
-
-    if (videos.length) {
-      const descriptions = videos.map(row =>
-        [row.title, row.description].filter(Boolean).join(" — ")
-      ).join("\\n");
-
-      entries.push({
-        id: "public-how-it-works",
-        title: "How It Works video guides",
-        text: descriptions.slice(0, 12000),
-        topics: ["how it works", "video guides", "tutorials", "walkthroughs"],
-        keywords: ["video", "guide", "tutorial", "walkthrough", "learning centre"],
-      });
-    }
-
-
-    const publicSections: KnowledgeEntry[] = [
-      {
-        id: "public-home",
-        title: "FixIt 9ja Home",
-        text: "FixIt 9ja is a Nigerian community participation platform. Its purpose is to help people identify local needs, make community issues visible, support credible reports, participate in civic research and follow public responses. Its slogan is 9ja is home, let's FixIt. Every community matters and every voice counts. FixIt is not a government emergency service and a report does not guarantee intervention or funding.",
-        topics: ["home", "mission", "introduction", "platform"],
-        keywords: ["home", "homepage", "mission", "purpose", "what is FixIt", "about FixIt", "Nigeria", "community"]
-      },
-      {
-        id: "public-explore",
-        title: "Explore community reports",
-        text: "Explore allows visitors and members to browse public community-need reports. Reports can be searched and filtered by issue, category, location and status. Opening a report displays its description, location, available evidence, status, community support and challenges, together with applicable government responses and progress information. Supporting a report expresses community support; challenging it disputes its accuracy, location, duplication or status. Neither action alone proves whether a report is true.",
-        topics: ["explore", "reports", "community", "support", "challenge"],
-        keywords: ["explore", "browse", "search reports", "filter", "community needs", "report status", "support", "challenge"]
-      },
-      {
-        id: "public-report",
-        title: "Report a community need",
-        text: "The Report section is for submitting genuine public or community needs. A report should have a clear and specific title, a factual description, the correct state and Local Government Area, and the appropriate community or ward when the report is community-scoped. Explain what is happening, where it is happening, who is affected and the urgency. Add relevant evidence where available. Do not submit fabricated, duplicate or malicious reports, or expose private personal information. Locality verification is required for restricted reporting actions.",
-        topics: ["report", "reporting", "submission", "evidence", "location"],
-        keywords: ["report a need", "submit report", "create report", "photograph", "upload evidence", "state", "LGA", "ward", "community"]
-      },
-      {
-        id: "public-impact",
-        title: "Impact and intervention tracker",
-        text: "The Impact section presents community intervention projects and report-linked milestones. Published project information may include project title, summary, location, category, status, budget, funds raised, public partners, target date, evidence and dated progress updates. Report milestones may show planned, in-progress, completed or blocked work. A verified report is not automatically a funded project. Published figures are supplied through the platform and are not independently audited unless expressly stated. Project status and progress should be read as published records, not guarantees of completion.",
-        topics: ["impact", "projects", "intervention", "funding", "milestones"],
-        keywords: ["impact", "tracker", "project", "funding", "budget", "funds raised", "partner", "milestone", "progress", "completed"]
-      },
-      {
-        id: "public-voting",
-        title: "Voting, public polls and mock elections",
-        text: "FixIt Voting contains public-issue polls and mock-election exercises. Polls may be scoped nationally, by state, LGA or community. Participation requires a signed-in account with locality verification and a locality matching the poll scope. Each eligible account may cast one ballot per poll. Individual ballots are private. Aggregate poll results are subject to FixIt's signed-in participant and administrator access rules. Small demographic or geographic groups may be suppressed to protect privacy. FixIt polls and mock elections are not official government election results or substitutes for elections conducted by authorised electoral bodies.",
-        topics: ["voting", "polls", "elections", "ballots", "results"],
-        keywords: ["voting", "poll", "polls", "mock election", "presidential", "ballot", "candidate", "results", "eligibility"]
-      },
-      {
-        id: "public-privacy-policy",
-        title: "Privacy Policy",
-        text: "FixIt's Privacy Policy has an effective date of 3 December 2026. It explains the collection and use of account details, residence locality, optional gender, locality-verification GPS information when permission is granted, reports and evidence, support and challenge activity, voting records, profile photographs and basic technical or security information. Information is used to operate and secure accounts, verify locality, determine geographic eligibility, prevent abuse, publish reports, administer polls and produce aggregated civic research. GPS is requested when a user initiates locality verification or when the app rechecks an existing pending request. A mismatch does not automatically change declared residence; manual review may be available. Individual ballots and passwords are not public. Public reports and their locations, status and aggregate support information may be visible. FixIt states that it does not sell personal information. Supabase provides authentication, database and storage services. Account deletion removes credentials and directly linked personal profile data; reports may remain with author identity detached. A deleted account email is retained in a restricted anti-abuse record for seven days, then automatically deleted. Users may decline optional gender, deny GPS permission, avoid profile photographs and request account deletion. The platform is designed for adults. The full current policy is published in the Privacy section of FixIt 9ja.",
-        topics: ["privacy", "personal information", "data protection", "GPS", "account deletion"],
-        keywords: ["privacy policy", "data collected", "personal data", "GPS", "location data", "Supabase", "data sharing", "retention", "delete account", "seven days", "ballot privacy", "children"]
-      },
-      {
-        id: "public-cookie-policy",
-        title: "Cookie Policy",
-        text: "FixIt's Cookie Policy has an effective date of 3 December 2026. It explains browser cookies and local storage. Essential authentication storage is used by Supabase to maintain signed-in sessions and refresh them. FixIt stores a notice preference so the notice does not appear on every visit. The browser may cache static application files to improve loading and support the installed web app. The current application does not intentionally set advertising cookies or use cross-site advertising trackers. Users can clear cookies and site data in browser settings or sign out. Clearing essential authentication storage may sign the user out; blocking it may prevent account features from working. The full current policy is published in the Cookie Policy section of FixIt 9ja.",
-        topics: ["cookies", "browser storage", "authentication", "local storage"],
-        keywords: ["cookie policy", "cookies", "local storage", "browser storage", "session", "advertising cookies", "trackers", "cache", "clear data"]
-      },
-      {
-        id: "public-terms",
-        title: "Terms of Service",
-        text: "FixIt's Terms of Service have an effective date of 7 December 2026. They govern use of the website, community reporting tools, civic voting features and related services. Users must be at least 18 years old, provide accurate information, protect their credentials and must not operate multiple accounts to manipulate activity. Locality information must be truthful; verification establishes eligibility for specified locality-based functions and is not general identity certification. Users must have the right to submit content and must not submit false, malicious, unlawful or harmful material, expose another person's private information without a lawful basis, or impersonate people or institutions. Users retain ownership of submitted content while granting FixIt a non-exclusive, royalty-free licence to host, store, reproduce, display and process it as reasonably needed to operate, secure, moderate and promote the platform. Support, challenges and voting must be honest; civic polls and mock elections are not official elections or legally binding ballots. Restricted government-representative roles require application, evidence review and approval. Points and badges are platform recognition features, not cash, wages, investments or guaranteed rewards. FixIt may moderate content, restrict access, suspend accounts, revoke verification or special roles, and preserve or disclose information where legally required or necessary for security, fraud or serious harm. Users may request account deletion through available account controls. The Terms are subject to the competent courts of Nigeria, subject to mandatory legal protections. The full current Terms are published in the Terms of Service section of FixIt 9ja.",
-        topics: ["terms", "terms of service", "rules", "eligibility", "acceptable use"],
-        keywords: ["terms of service", "terms", "rules", "18 years", "age", "multiple accounts", "content licence", "moderation", "suspension", "Nigeria", "legal", "account deletion"]
-      }
-    ];
-
-    entries.push(...publicSections);
-    return entries;
+    feeds = rows as typeof feeds;
   } catch {
-    // The fixed local knowledge base remains available if public reads fail.
+    console.error("Nigerian news feed registry unavailable.");
     return [];
   }
+
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+  const results = await Promise.all(
+    feeds.map(async (feed, feedIndex): Promise<KnowledgeEntry | null> => {
+      if (!feed.publisher || !feed.feed_url) return null;
+
+      try {
+        const feedUrl = new URL(feed.feed_url);
+
+        // Only retrieve registered HTTPS publisher feeds.
+        if (feedUrl.protocol !== "https:") return null;
+
+        const response = await fetch(feedUrl.toString(), {
+          headers: {
+            "User-Agent": "FixIt9ja-FixAI/1.0",
+            Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+          },
+          signal: AbortSignal.timeout(5000),
+        });
+
+        if (!response.ok) return null;
+
+        const xml = await response.text();
+        const blocks =
+          xml.match(/<(item|entry)(?:\s[^>]*)?>[\s\S]*?<\/\1>/gi) || [];
+
+        const stories: string[] = [];
+
+        for (const block of blocks) {
+          if (stories.length >= 10) break;
+
+          const title = xmlField(block, "title");
+          const link = xmlField(block, "link");
+          const description =
+            xmlField(block, "description") ||
+            xmlField(block, "summary") ||
+            xmlField(block, "content");
+
+          const published =
+            xmlField(block, "pubDate") ||
+            xmlField(block, "published") ||
+            xmlField(block, "updated");
+
+          if (!title || !/^https?:\/\//i.test(link) || !published) continue;
+
+          const publishedTime = Date.parse(published);
+
+          // Do not present undated or stale articles as current news.
+          if (
+            !Number.isFinite(publishedTime) ||
+            publishedTime < cutoff ||
+            publishedTime > Date.now() + 24 * 60 * 60 * 1000
+          ) {
+            continue;
+          }
+
+          stories.push(
+            `Headline: ${title}\n` +
+            `Publisher: ${feed.publisher}\n` +
+            `Category: ${feed.category || "Nigerian news"}\n` +
+            `Published: ${new Date(publishedTime).toISOString()}\n` +
+            `Summary: ${description.slice(0, 1200)}\n` +
+            `Article: ${link}`,
+          );
+        }
+
+        if (!stories.length) return null;
+
+        return {
+          id: `nigerian-news-${feedIndex + 1}`,
+          title: `Recent Nigerian news from ${feed.publisher}`,
+          text: stories.join("\n\n"),
+          topics: ["Nigerian news", "current affairs", "RSS"],
+          keywords: [
+            "Nigeria",
+            "news",
+            "headlines",
+            "current affairs",
+            String(feed.publisher).toLowerCase(),
+            String(feed.category || "").toLowerCase(),
+          ],
+        };
+      } catch (error) {
+        console.error(
+          "RSS retrieval failed:",
+          feed.publisher,
+          error instanceof Error ? error.message : "unknown error",
+        );
+        return null;
+      }
+    }),
+  );
+
+  return results.filter(
+    (entry): entry is KnowledgeEntry => entry !== null,
+  );
 }
 
 async function verifyUser(
@@ -573,6 +795,11 @@ export default {
         : [];
 
       const publicKnowledge = await loadPublicKnowledge(env);
+
+      const newsKnowledge = asksForNigerianNews(message)
+        ? await loadNigerianNews(env)
+        : [];
+
       const liveData = await loadLiveContext(env, message);
 
       if (liveData.status === "unavailable") {
@@ -597,7 +824,7 @@ export default {
             }]
           : [];
 
-      const knowledge = [...publicKnowledge, ...liveKnowledge];
+      const knowledge = [...publicKnowledge, ...liveKnowledge, ...newsKnowledge];
 
       const result = answerFixIt({
         message,
