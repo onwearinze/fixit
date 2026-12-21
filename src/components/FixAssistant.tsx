@@ -79,10 +79,57 @@ export function FixAssistant({ userId }: { userId: string | null }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, visible, minimized]);
 
+  function safeAreaInsets() {
+    const styles = getComputedStyle(document.documentElement);
+    const read = (name: string) =>
+      parseFloat(styles.getPropertyValue(name)) || 0;
+
+    return {
+      top: read('--fix-ai-safe-top'),
+      right: read('--fix-ai-safe-right'),
+      bottom: read('--fix-ai-safe-bottom'),
+      left: read('--fix-ai-safe-left'),
+    };
+  }
+
   function clamp(x: number, y: number) {
     const size = 58;
-    return { x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - size - 8)), y: Math.min(Math.max(8, y), Math.max(8, window.innerHeight - size - 8)) };
+    const gap = 12;
+    const safe = safeAreaInsets();
+
+    const minX = safe.left + gap;
+    const minY = safe.top + gap;
+    const maxX = Math.max(
+      minX,
+      window.innerWidth - size - safe.right - gap
+    );
+    const maxY = Math.max(
+      minY,
+      window.innerHeight - size - safe.bottom - gap
+    );
+
+    return {
+      x: Math.min(Math.max(minX, x), maxX),
+      y: Math.min(Math.max(minY, y), maxY),
+    };
   }
+
+  useEffect(() => {
+    const reposition = () => {
+      setPosition(p => clamp(p.x, p.y));
+    };
+
+    reposition();
+    window.addEventListener('resize', reposition);
+    window.addEventListener('orientationchange', reposition);
+    window.visualViewport?.addEventListener('resize', reposition);
+
+    return () => {
+      window.removeEventListener('resize', reposition);
+      window.removeEventListener('orientationchange', reposition);
+      window.visualViewport?.removeEventListener('resize', reposition);
+    };
+  }, []);
   function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
     if ((e.target as HTMLElement).closest('[data-no-drag]')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
