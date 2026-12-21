@@ -1,4 +1,4 @@
-import { answerFixIt, type ChatTurn, type KnowledgeEntry } from "./engine";
+import { answerFixIt, resolveFollowUp, type ChatTurn, type KnowledgeEntry } from "./engine";
 import { loadLiveContext } from "./live-data";
 import { reindexKnowledge, searchSemanticKnowledge } from "./semantic";
 
@@ -564,6 +564,26 @@ async function loadPrivateHistory(
 }
 
 
+function sanitizeEphemeralHistory(value: unknown): ChatTurn[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.slice(-8).flatMap(turn => {
+    if (!turn || typeof turn !== "object") return [];
+
+    const item = turn as Record<string, unknown>;
+
+    if (
+      (item.role !== "user" && item.role !== "assistant") ||
+      typeof item.content !== "string"
+    ) {
+      return [];
+    }
+
+    const content = item.content.trim().slice(0, 1800);
+    return content ? [{ role: item.role, content } as ChatTurn] : [];
+  });
+}
+
 function extractModelText(value: unknown, depth = 0): string {
   if (depth > 6 || value == null) return "";
 
@@ -950,7 +970,7 @@ export default {
         offset += chunk.byteLength;
       }
 
-      let body: { message?: unknown; conversationId?: unknown };
+      let body: { message?: unknown; conversationId?: unknown; history?: unknown };
       try {
         body = JSON.parse(new TextDecoder().decode(bodyBytes));
       } catch {
@@ -1013,9 +1033,11 @@ export default {
           ? settings.personal_memory.slice(0, 2000)
           : "";
 
-      const history = settings.history_enabled === true && conversationId
-        ? await loadPrivateHistory(env, authorization, user.id, conversationId)
-        : [];
+      const history = settings.history_enabled === true
+        ? conversationId
+          ? await loadPrivateHistory(env, authorization, user.id, conversationId)
+          : []
+        : sanitizeEphemeralHistory(body.history);
 
       const publicKnowledge = await loadPublicKnowledge(env);
 
@@ -1027,7 +1049,7 @@ export default {
         semanticKnowledge = await searchSemanticKnowledge(
           env,
           authorization,
-          message,
+          resolveFollowUp(message, history),
         );
       } catch (error) {
         console.error(

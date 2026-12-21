@@ -144,7 +144,7 @@ function classify(message: string): string {
   return "general-knowledge";
 }
 
-function resolveFollowUp(message: string, history: ChatTurn[]): string {
+export function resolveFollowUp(message: string, history: ChatTurn[]): string {
   const q = normalize(message);
   const isFollowUp = /^(and|also|what about|how about|then|why|where|when|that|it|those|these|can you expand|tell me more)\b/.test(q);
 

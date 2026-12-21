@@ -204,6 +204,7 @@ export function FixAssistant({ userId }: { userId: string | null }) {
         body: JSON.stringify({
           message: prompt,
           conversationId,
+          history: historyEnabled ? undefined : prior.slice(-8),
         })
       });
       const payload = await response.json().catch(() => ({}));
