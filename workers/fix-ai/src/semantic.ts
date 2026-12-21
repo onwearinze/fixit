@@ -219,11 +219,28 @@ export async function searchSemanticKnowledge(
 
   const rows = await response.json() as SemanticRow[];
 
+  const seenChunks = new Set<string>();
+  const sourceCounts = new Map<string, number>();
+
   return rows
     .filter(row =>
       typeof row.content === "string" &&
-      Number(row.similarity) >= 0.28
+      row.content.trim().length >= 80 &&
+      Number.isFinite(Number(row.similarity)) &&
+      Number(row.similarity) >= 0.38
     )
+    .sort((a, b) => Number(b.similarity) - Number(a.similarity))
+    .filter(row => {
+      if (seenChunks.has(row.chunk_id)) return false;
+
+      const count = sourceCounts.get(row.source_id) || 0;
+      if (count >= 2) return false;
+
+      seenChunks.add(row.chunk_id);
+      sourceCounts.set(row.source_id, count + 1);
+      return true;
+    })
+    .slice(0, 5)
     .map(row => ({
       id: `semantic-${row.chunk_id}`,
       title: row.title,

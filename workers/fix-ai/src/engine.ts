@@ -208,10 +208,16 @@ export function answerFixIt(input: EngineInput): EngineResult {
 
   const ranked: Ranked[] = corpus
     .map(entry => ({ entry, score: scoreEntry(contextual, entry) }))
-    .filter(item => item.score > 0)
+    .filter(item => {
+      if (item.entry.semanticScore !== undefined) {
+        return Number.isFinite(item.entry.semanticScore) &&
+          item.entry.semanticScore >= 0.38;
+      }
+      return item.score >= 0.45;
+    })
     .sort((a, b) => b.score - a.score);
 
-  const useful = ranked.slice(0, 6);
+  const useful = ranked.slice(0, 5);
   const evidence = useful.map(item => ({
     id: item.entry.id,
     title: item.entry.title,

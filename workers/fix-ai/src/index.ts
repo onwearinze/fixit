@@ -40,6 +40,7 @@ interface StoredMessage {
 }
 
 const MAX_MESSAGE = 4000;
+const FIX_AI_MODEL = "@cf/zai-org/glm-4.7-flash";
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -658,6 +659,7 @@ async function generateReasonedReply(
   result: ReturnType<typeof answerFixIt>,
   knowledge: KnowledgeEntry[],
   personalMemory: string,
+  requestId: string,
 ): Promise<string | null> {
   try {
     const selected = result.evidence
@@ -723,9 +725,9 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
       content: message,
     });
 
-    const raw = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+    const raw = await env.AI.run(FIX_AI_MODEL, {
       messages,
-      max_tokens: 900,
+      max_tokens: 1200,
       temperature: 0.35,
     });
 
@@ -737,23 +739,24 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
           ? Object.keys(raw as Record<string, unknown>).slice(0, 20)
           : [];
 
-      console.error(
-        "Workers AI returned no usable text response.",
-        JSON.stringify({
-          responseType: Array.isArray(raw) ? "array" : typeof raw,
-          responseKeys,
-          responseLength: reply.length,
-        }),
-      );
+      console.error("Fix AI inference returned no usable text.", JSON.stringify({
+        requestId,
+        model: FIX_AI_MODEL,
+        responseType: Array.isArray(raw) ? "array" : typeof raw,
+        responseKeys,
+        responseLength: reply.length,
+      }));
       return null;
     }
 
     return reply;
   } catch (error) {
-    console.error(
-      "Workers AI inference failed:",
-      error instanceof Error ? error.message : "unknown error",
-    );
+    console.error("Fix AI inference failed.", JSON.stringify({
+      requestId,
+      model: FIX_AI_MODEL,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    }));
     return null;
   }
 }
@@ -1104,9 +1107,11 @@ export default {
         "private-account-query",
       ]);
 
-      const reasonedReply =
+      const requestId = crypto.randomUUID();
+
+      const reply =
         deterministicIntents.has(result.intent) || result.needsClarification
-          ? null
+          ? result.reply
           : await generateReasonedReply(
             env,
             message,
@@ -1114,16 +1119,33 @@ export default {
             result,
             knowledge,
             personalMemory,
+            requestId,
           );
 
+      if (typeof reply !== "string" || !reply.trim()) {
+        console.error("Fix AI response unavailable.", JSON.stringify({
+          requestId,
+          model: FIX_AI_MODEL,
+          intent: result.intent,
+          evidenceCount: result.evidence.length,
+        }));
+
+        return json({
+          error: "Fix's AI service is temporarily unavailable. No answer was generated. Please try again shortly.",
+          code: "AI_INFERENCE_FAILED",
+          requestId,
+        }, 503, headers);
+      }
+
       return json({
-        reply: reasonedReply || fallbackReply(result, knowledge),
+        reply: reply.trim(),
         intent: result.intent,
         evidence: result.evidence,
         confidence: result.confidence,
         needsClarification: result.needsClarification,
         liveDataStatus: liveData.status,
         liveDataUpdatedAt: liveData.updatedAt || null,
+        requestId,
       }, 200, headers);
 
     } catch (error) {
