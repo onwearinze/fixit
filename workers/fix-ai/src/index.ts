@@ -1,6 +1,7 @@
 import { answerFixIt, resolveFollowUp, type ChatTurn, type KnowledgeEntry } from "./engine";
 import { loadLiveContext } from "./live-data";
 import { reindexKnowledge, searchSemanticKnowledge } from "./semantic";
+import { refreshManualTwo, searchManualTwoKnowledge } from "./manual-two";
 
 interface Env {
   SUPABASE_URL: string;
@@ -950,6 +951,23 @@ function asksForLivePublicData(message: string): boolean {
 }
 
 export default {
+  async scheduled(
+    _controller: { scheduledTime: number; cron: string },
+    env: Env,
+    ctx: { waitUntil(promise: Promise<unknown>): void },
+  ): Promise<void> {
+    ctx.waitUntil(
+      refreshManualTwo(env).then(count => {
+        console.log("Manual 2 daily refresh completed:", count, "chunks");
+      }).catch(error => {
+        console.error(
+          "Manual 2 daily refresh failed; previous snapshot retained:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+      }),
+    );
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get("Origin") || "";
     const headers = cors(origin, env);
@@ -1174,6 +1192,22 @@ export default {
         );
       }
 
+      // Manual 2 is an independent daily public-data knowledge source.
+      // Its retrieval failure must not affect Manual 1 or normal chat.
+      let manualTwoKnowledge: KnowledgeEntry[] = [];
+      try {
+        manualTwoKnowledge = await searchManualTwoKnowledge(
+          env,
+          authorization,
+          resolveFollowUp(message, history),
+        );
+      } catch (error) {
+        console.error(
+          "Manual 2 retrieval unavailable:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+      }
+
       const newsKnowledge = asksForNigerianNews(message)
         ? await loadNigerianNews(env)
         : [];
@@ -1205,7 +1239,7 @@ export default {
             }]
           : [];
 
-      const knowledge = [...semanticKnowledge, ...publicKnowledge, ...liveKnowledge, ...newsKnowledge];
+      const knowledge = [...manualTwoKnowledge, ...semanticKnowledge, ...publicKnowledge, ...liveKnowledge, ...newsKnowledge];
 
       const result = answerFixIt({
         message,

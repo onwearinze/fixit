@@ -9,3 +9,6 @@ ALLOWED_ORIGINS = "https://fixit9ja.org,https://www.fixit9ja.org,https://localho
 
 [ai]
 binding = "AI"
+
+[triggers]
+crons = ["0 2 * * *"]
