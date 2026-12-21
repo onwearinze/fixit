@@ -28,8 +28,22 @@ type Chunk = Entry & {
 
 const base = (env: Env) => env.SUPABASE_URL.replace(/\/$/, "");
 
+function diagnosticBody(body: string): string {
+  return body
+    .replace(
+      /(authorization|apikey|service_role|access_token|refresh_token|password|secret)(["'\s:=]+)[^"'\s,}]+/gi,
+      "$1$2[redacted]",
+    )
+    .slice(0, 1000);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function readPublic(
   env: Env,
+  runId: string,
   table: string,
   params: Record<string, string>,
 ): Promise<Row[]> {
@@ -52,7 +66,17 @@ async function readPublic(
     });
 
     if (!response.ok) {
-      throw new Error(`Manual 2 read failed: ${table} (${response.status})`);
+      const body = diagnosticBody(await response.text());
+      console.error("Manual 2 source read failed:", JSON.stringify({
+        runId,
+        table,
+        status: response.status,
+        offset,
+        response: body || "(empty response body)",
+      }));
+      throw new Error(
+        `Manual 2 read failed: ${table} (${response.status}): ${body || "empty response body"}`,
+      );
     }
 
     const page = await response.json() as Row[];
@@ -62,6 +86,13 @@ async function readPublic(
     if (page.length < PAGE_SIZE) break;
     if (offset >= 10000) throw new Error(`Pagination limit reached: ${table}`);
   }
+
+  console.info("Manual 2 source read completed:", JSON.stringify({
+    runId,
+    table,
+    rows: rows.length,
+    pages: Math.max(1, Math.ceil(rows.length / PAGE_SIZE)),
+  }));
 
   return rows;
 }
@@ -108,33 +139,33 @@ function entriesFrom(
   });
 }
 
-async function collect(env: Env): Promise<{
+async function collect(env: Env, runId: string): Promise<{
   entries: Entry[];
   counts: Record<string, number>;
 }> {
   const [reports, projects, updates, polls, site, videos] = await Promise.all([
-    readPublic(env, "needs_with_metrics", {
+    readPublic(env, runId, "needs_with_metrics", {
       select: "id,title,description,category,state,lga,community,people_affected,urgency,suggested_solution,status,verification_score,verified_at,created_at,updated_at,support_count,challenge_count,priority_score",
       order: "updated_at.desc",
     }),
-    readPublic(env, "fixit_impact_projects", {
+    readPublic(env, runId, "fixit_impact_projects", {
       select: "id,title,summary,state,lga,community,category,status,budget_amount,amount_raised,currency,public_partner,target_date,completed_at,created_at,updated_at",
       order: "updated_at.desc",
     }),
-    readPublic(env, "fixit_impact_updates", {
+    readPublic(env, runId, "fixit_impact_updates", {
       select: "id,project_id,update_text,status,created_at",
       order: "created_at.desc",
     }),
-    readPublic(env, "voting_polls", {
+    readPublic(env, runId, "voting_polls", {
       select: "id,title,description,poll_type,election_level,geographic_scope,state,lga,community,starts_at,ends_at,status,created_at,updated_at",
       status: "eq.published",
       order: "updated_at.desc",
     }),
-    readPublic(env, "site_content", {
+    readPublic(env, runId, "site_content", {
       select: "id,content_key,title,body",
       published: "eq.true",
     }),
-    readPublic(env, "fixit_video_guides", {
+    readPublic(env, runId, "fixit_video_guides", {
       select: "id,title,description,sort_order",
       is_published: "eq.true",
       order: "sort_order.asc",
@@ -191,7 +222,7 @@ async function collect(env: Env): Promise<{
   let candidates: Row[] = [];
 
   if (pollIds.length) {
-    candidates = await readPublic(env, "voting_candidates", {
+    candidates = await readPublic(env, runId, "voting_candidates", {
       select: "poll_id,candidate_name,party_name,ballot_number",
       poll_id: `in.(${pollIds.join(",")})`,
     });
@@ -247,6 +278,20 @@ async function collect(env: Env): Promise<{
     ...reportEntries, ...projectEntries, ...updateEntries,
     ...pollEntries, ...siteEntries, ...videoEntries,
   ];
+
+  console.info("Manual 2 collection completed:", JSON.stringify({
+    runId,
+    totalEntries: entries.length,
+    pollCandidatesRead: candidates.length,
+    sourceCounts: {
+      reports: reportEntries.length,
+      impact_projects: projectEntries.length,
+      impact_updates: updateEntries.length,
+      published_polls: pollEntries.length,
+      published_site_sections: siteEntries.length,
+      published_video_guides: videoEntries.length,
+    },
+  }));
 
   return {
     entries,
@@ -324,10 +369,29 @@ export async function refreshManualTwo(env: Env): Promise<number> {
     throw new Error("Manual 2 service role is not configured.");
   }
 
+  const runId = crypto.randomUUID();
   const startedAt = new Date().toISOString();
-  const { entries, counts } = await collect(env);
+  const refreshStarted = Date.now();
+
+  console.info("Manual 2 refresh started:", JSON.stringify({
+    runId,
+    startedAt,
+  }));
+
+  const { entries, counts } = await collect(env, runId);
+
+  console.info("Manual 2 entries ready for chunking:", JSON.stringify({
+    runId,
+    entryCount: entries.length,
+    sourceCounts: counts,
+  }));
 
   if (!entries.length) {
+    console.error("Manual 2 refresh stopped: no public entries collected.", JSON.stringify({
+      runId,
+      sourceCounts: counts,
+      previousSnapshotPreserved: true,
+    }));
     throw new Error("Manual 2 returned no public content; previous snapshot retained.");
   }
 
@@ -346,13 +410,40 @@ export async function refreshManualTwo(env: Env): Promise<number> {
   }
 
   const chunks: Chunk[] = [];
+  const totalBatches = Math.ceil(prepared.length / 8);
 
   for (let offset = 0; offset < prepared.length; offset += 8) {
     const batch = prepared.slice(offset, offset + 8);
-    const vectors = await embed(
-      env,
-      batch.map(c => `${c.title}\n\n${c.content}`),
-    );
+    const batchNumber = Math.floor(offset / 8) + 1;
+
+    console.info("Manual 2 embedding batch started:", JSON.stringify({
+      runId,
+      batch: batchNumber,
+      totalBatches,
+      chunksInBatch: batch.length,
+      completedChunks: chunks.length,
+      totalChunks: prepared.length,
+    }));
+
+    let vectors: number[][];
+    try {
+      vectors = await embed(
+        env,
+        batch.map(c => `${c.title}\n\n${c.content}`),
+      );
+    } catch (error) {
+      console.error("Manual 2 embedding batch failed:", JSON.stringify({
+        runId,
+        batch: batchNumber,
+        totalBatches,
+        completedChunks: chunks.length,
+        totalChunks: prepared.length,
+        error: errorMessage(error),
+      }));
+      throw new Error(
+        `Manual 2 embedding batch ${batchNumber}/${totalBatches} failed: ${errorMessage(error)}`,
+      );
+    }
 
     batch.forEach((item, i) => {
       chunks.push({
@@ -361,6 +452,14 @@ export async function refreshManualTwo(env: Env): Promise<number> {
         embedding: vectors[i],
       });
     });
+
+    console.info("Manual 2 embedding batch completed:", JSON.stringify({
+      runId,
+      batch: batchNumber,
+      totalBatches,
+      completedChunks: chunks.length,
+      totalChunks: prepared.length,
+    }));
   }
 
   const payload = chunks.map(c => ({
@@ -371,6 +470,12 @@ export async function refreshManualTwo(env: Env): Promise<number> {
     content: c.content,
     content_hash: c.content_hash,
     embedding: c.embedding,
+  }));
+
+  console.info("Manual 2 snapshot commit started:", JSON.stringify({
+    runId,
+    chunkCount: payload.length,
+    sourceCounts: counts,
   }));
 
   const response = await fetch(
@@ -392,13 +497,41 @@ export async function refreshManualTwo(env: Env): Promise<number> {
     },
   );
 
+  const responseBody = await response.text();
+
   if (!response.ok) {
+    const body = diagnosticBody(responseBody);
+    console.error("Manual 2 snapshot commit failed:", JSON.stringify({
+      runId,
+      status: response.status,
+      response: body || "(empty response body)",
+      chunkCount: payload.length,
+      previousSnapshotPreserved: true,
+    }));
     throw new Error(
-      `Manual 2 snapshot commit failed (${response.status}): ${(await response.text()).slice(0, 1000)}`,
+      `Manual 2 snapshot commit failed (${response.status}): ${body || "empty response body"}`,
     );
   }
 
-  return Number(await response.json()) || chunks.length;
+  let committedCount = 0;
+  try {
+    committedCount = Number(JSON.parse(responseBody)) || 0;
+  } catch {
+    committedCount = 0;
+  }
+
+  const finalCount = committedCount || chunks.length;
+
+  console.info("Manual 2 snapshot commit completed:", JSON.stringify({
+    runId,
+    status: response.status,
+    databaseResult: responseBody.slice(0, 200) || "(empty response body)",
+    committedChunks: finalCount,
+    sourceCounts: counts,
+    durationMs: Date.now() - refreshStarted,
+  }));
+
+  return finalCount;
 }
 
 type SearchRow = {
