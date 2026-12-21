@@ -1,0 +1,52 @@
+name: Fix AI checks
+
+on:
+  push:
+    branches:
+      - feature/fix-ai-foundation
+    paths:
+      - "workers/fix-ai/**"
+      - "supabase/migrations/*fix_ai*"
+      - ".github/workflows/fix-ai-checks.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "workers/fix-ai/**"
+      - "supabase/migrations/*fix_ai*"
+      - ".github/workflows/fix-ai-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fix-ai-checks:
+    name: Typecheck and security regression tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/fix-ai
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: workers/fix-ai/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Engine regression tests
+        run: sh scripts/test-engine.sh
+
+      - name: Worker security regression tests
+        run: sh scripts/test-security.sh
