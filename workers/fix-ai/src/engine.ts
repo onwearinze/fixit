@@ -203,7 +203,7 @@ export function answerFixIt(input: EngineInput): EngineResult {
   }
 
   const contextual = resolveFollowUp(message, history);
-  const intent = classify(message);
+  const intent = classify(contextual);
   const corpus = (Array.isArray(input.publicKnowledge) ? input.publicKnowledge : []).slice(0, 200);
 
   const ranked: Ranked[] = corpus
@@ -250,9 +250,9 @@ export function answerFixIt(input: EngineInput): EngineResult {
     }
   }
 
-  const reply = useful.length
-    ? `I found relevant published FixIt information. I’ll use it to answer your question.`
-    : "";
+  // The Worker generates the natural-language answer.
+  // Never expose an internal retrieval-status message to the user.
+  const reply = "";
 
   return {
     reply,

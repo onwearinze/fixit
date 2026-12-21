@@ -564,6 +564,73 @@ async function loadPrivateHistory(
 }
 
 
+function extractModelText(value: unknown, depth = 0): string {
+  if (depth > 6 || value == null) return "";
+
+  if (typeof value === "string") return value.trim();
+
+  if (Array.isArray(value)) {
+    return value
+      .map(item => extractModelText(item, depth + 1))
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+
+  if (typeof value !== "object") return "";
+
+  const object = value as Record<string, unknown>;
+
+  for (const key of [
+    "response",
+    "output_text",
+    "text",
+    "generated_text",
+    "generation",
+    "result",
+    "data",
+  ]) {
+    const candidate = object[key];
+
+    if (typeof candidate === "string") {
+      const text = candidate.trim();
+      if (text) return text;
+    } else if (candidate && typeof candidate === "object") {
+      const text = extractModelText(candidate, depth + 1);
+      if (text) return text;
+    }
+  }
+
+  if (object.content !== undefined) {
+    const text = extractModelText(object.content, depth + 1);
+    if (text) return text;
+  }
+
+  if (Array.isArray(object.choices)) {
+    const choices = object.choices as Array<Record<string, unknown>>;
+    for (const choice of choices) {
+      const message = choice.message;
+      const text = extractModelText(message, depth + 1);
+      if (text) return text;
+
+      const choiceText = extractModelText(choice.text, depth + 1);
+      if (choiceText) return choiceText;
+    }
+  }
+
+  if (Array.isArray(object.output)) {
+    const text = extractModelText(object.output, depth + 1);
+    if (text) return text;
+  }
+
+  if (object.message !== undefined) {
+    const text = extractModelText(object.message, depth + 1);
+    if (text) return text;
+  }
+
+  return "";
+}
+
 async function generateReasonedReply(
   env: Env,
   message: string,
@@ -642,20 +709,24 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
       temperature: 0.35,
     });
 
-    const output = raw as {
-      response?: unknown;
-      choices?: Array<{ message?: { content?: unknown } }>;
-    };
+    const reply = extractModelText(raw);
 
-    const content =
-      typeof output?.response === "string"
-        ? output.response
-        : output?.choices?.[0]?.message?.content;
+    if (!reply || reply.length > 10000) {
+      const responseKeys =
+        raw && typeof raw === "object"
+          ? Object.keys(raw as Record<string, unknown>).slice(0, 20)
+          : [];
 
-    if (typeof content !== "string") return null;
-
-    const reply = content.trim();
-    if (!reply || reply.length > 10000) return null;
+      console.error(
+        "Workers AI returned no usable text response.",
+        JSON.stringify({
+          responseType: Array.isArray(raw) ? "array" : typeof raw,
+          responseKeys,
+          responseLength: reply.length,
+        }),
+      );
+      return null;
+    }
 
     return reply;
   } catch (error) {
@@ -665,6 +736,52 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
     );
     return null;
   }
+}
+
+function fallbackReply(
+  result: ReturnType<typeof answerFixIt>,
+  knowledge: KnowledgeEntry[],
+): string {
+  if (result.reply.trim()) return result.reply;
+
+  const selected = result.evidence
+    .map(item => knowledge.find(entry => entry.id === item.id))
+    .filter((entry): entry is KnowledgeEntry => Boolean(entry))
+    .slice(0, 3);
+
+  const groundedGuidance = selected.map(entry => {
+    const paragraphs = entry.text
+      .split(/\n\s*\n/)
+      .map(part => part.trim())
+      .filter(part => part.length > 35);
+
+    const excerpt = (paragraphs.length
+      ? paragraphs.slice(0, 2).join("\n\n")
+      : entry.text
+    ).slice(0, 1100);
+
+    return `${entry.title}\n${excerpt}`;
+  }).filter(Boolean);
+
+  if (groundedGuidance.length) {
+    return [
+      "I found relevant published FixIt guidance. Here is what the available source material says:",
+      "",
+      ...groundedGuidance,
+      "",
+      "I may need to try again to provide a fuller explanation, but I won't guess beyond the published guidance.",
+    ].join("\n");
+  }
+
+  if (result.intent === "current-affairs") {
+    return "I can't verify a reliable current update from the information available to me right now. I won't invent recent developments.";
+  }
+
+  if (result.intent === "general-knowledge") {
+    return "I'm temporarily unable to complete that answer. Please try again shortly.";
+  }
+
+  return "I'm having trouble completing that answer right now. Please try again shortly.";
 }
 
 function asksForLivePublicData(message: string): boolean {
@@ -965,9 +1082,10 @@ export default {
         "private-account-query",
       ]);
 
-      const reasonedReply = deterministicIntents.has(result.intent)
-        ? null
-        : await generateReasonedReply(
+      const reasonedReply =
+        deterministicIntents.has(result.intent) || result.needsClarification
+          ? null
+          : await generateReasonedReply(
             env,
             message,
             history,
@@ -977,7 +1095,7 @@ export default {
           );
 
       return json({
-        reply: reasonedReply || result.reply,
+        reply: reasonedReply || fallbackReply(result, knowledge),
         intent: result.intent,
         evidence: result.evidence,
         confidence: result.confidence,
