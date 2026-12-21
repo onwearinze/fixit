@@ -709,30 +709,52 @@ export default {
       return json({ error: "Method not allowed." }, 405, headers);
     }
 
-    // Private maintenance endpoint. The reindex token is never accepted
-    // from the public chat UI and the service-role key remains server-side.
+    // Private maintenance endpoint. Require a valid Supabase session
+    // and verify the admin role through the existing database function.
     if (new URL(request.url).pathname === "/admin/reindex") {
-      const supplied = request.headers.get("X-Fix-AI-Reindex-Token") || "";
-      const expected = env.FIX_AI_REINDEX_TOKEN || "";
+      const authorization = request.headers.get("Authorization") || "";
 
-      let valid = supplied.length > 0 && supplied.length === expected.length;
-      if (valid) {
-        let difference = 0;
-        for (let i = 0; i < expected.length; i++) {
-          difference |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
-        }
-        valid = difference === 0;
+      if (!/^Bearer\s+\S+$/i.test(authorization)) {
+        return json({ error: "A valid admin session is required." }, 401);
       }
 
-      if (!expected || !valid) {
-        return json({ error: "Unauthorized." }, 401);
-      }
-
-      if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-        return json({ error: "Knowledge indexing is not configured." }, 503);
+      const user = await verifyUser(env, authorization);
+      if (!user) {
+        return json({ error: "A valid admin session is required." }, 401);
       }
 
       try {
+        const adminResponse = await fetch(
+          apiUrl(env, "/rest/v1/rpc/is_admin"),
+          {
+            method: "POST",
+            headers: {
+              apikey: env.SUPABASE_ANON_KEY,
+              Authorization: authorization,
+              "Content-Type": "application/json",
+            },
+            body: "{}",
+          },
+        );
+
+        if (!adminResponse.ok) {
+          console.error(
+            "Fix AI admin authorization check failed:",
+            adminResponse.status,
+            (await adminResponse.text()).slice(0, 500),
+          );
+          return json({ error: "Admin authorization could not be verified." }, 503);
+        }
+
+        const isAdmin = await adminResponse.json();
+        if (isAdmin !== true) {
+          return json({ error: "Admin access required." }, 403);
+        }
+
+        if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+          return json({ error: "Knowledge indexing is not configured." }, 503);
+        }
+
         const entries = await loadPublicKnowledge(env);
         const indexedChunks = await reindexKnowledge(env, entries);
         return json({ ok: true, indexedChunks }, 200);
