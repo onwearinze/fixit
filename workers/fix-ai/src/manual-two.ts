@@ -399,7 +399,7 @@ export async function refreshManualTwo(env: Env): Promise<number> {
 
   for (const entry of entries) {
     for (const [index, content] of split(entry.text).entries()) {
-      const identity = `${entry.source_type}:${entry.source_id}:${index}:${content}`;
+      const identity = `${runId}:${entry.source_type}:${entry.source_id}:${index}:${content}`;
       prepared.push({
         ...entry,
         chunk_id: await hash(identity),
