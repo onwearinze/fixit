@@ -968,7 +968,11 @@ export default {
     );
   },
 
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: { waitUntil(promise: Promise<unknown>): void },
+  ): Promise<Response> {
     const origin = request.headers.get("Origin") || "";
     const headers = cors(origin, env);
 
@@ -982,6 +986,75 @@ export default {
 
     // Private maintenance endpoint. Require a valid Supabase session
     // and verify the admin role through the existing database function.
+    if (new URL(request.url).pathname === "/admin/manual-two/refresh") {
+      const authorization = request.headers.get("Authorization") || "";
+
+      if (!/^Bearer\s+\S+$/i.test(authorization)) {
+        return json({ error: "A valid admin session is required." }, 401, headers);
+      }
+
+      const user = await verifyUser(env, authorization);
+      if (!user) {
+        return json({ error: "A valid admin session is required." }, 401, headers);
+      }
+
+      try {
+        const adminResponse = await fetch(
+          apiUrl(env, "/rest/v1/rpc/is_admin"),
+          {
+            method: "POST",
+            headers: {
+              apikey: env.SUPABASE_ANON_KEY,
+              Authorization: authorization,
+              "Content-Type": "application/json",
+            },
+            body: "{}",
+          },
+        );
+
+        if (!adminResponse.ok) {
+          console.error(
+            "Manual 2 admin authorization check failed:",
+            adminResponse.status,
+            (await adminResponse.text()).slice(0, 500),
+          );
+          return json({ error: "Admin authorization could not be verified." }, 503, headers);
+        }
+
+        const isAdmin = await adminResponse.json();
+        if (isAdmin !== true) {
+          return json({ error: "Admin access required." }, 403, headers);
+        }
+
+        if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+          return json({ error: "Manual 2 refresh is not configured." }, 503, headers);
+        }
+
+        ctx.waitUntil(
+          refreshManualTwo(env).then(count => {
+            console.log("Manual 2 initial refresh completed:", count, "chunks");
+          }).catch(error => {
+            console.error(
+              "Manual 2 initial refresh failed; previous snapshot retained:",
+              error instanceof Error ? error.message : "unknown error",
+            );
+          }),
+        );
+
+        return json({
+          ok: true,
+          accepted: true,
+          message: "Manual 2 refresh started. Check the snapshot table for completion.",
+        }, 202, headers);
+      } catch (error) {
+        console.error(
+          "Manual 2 refresh trigger failed:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        return json({ error: "Manual 2 refresh could not be started." }, 500, headers);
+      }
+    }
+
     if (new URL(request.url).pathname === "/admin/reindex") {
       const authorization = request.headers.get("Authorization") || "";
 
