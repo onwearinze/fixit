@@ -6,3 +6,6 @@ workers_dev = true
 [vars]
 # Ordinary hosting/runtime only. The reasoning engine is portable TypeScript.
 ALLOWED_ORIGINS = "https://fixit9ja.org,https://www.fixit9ja.org,https://localhost,capacitor://localhost"
+
+[ai]
+binding = "AI"
