@@ -38,16 +38,22 @@ function str(value: unknown): string {
 
 function topicsFor(message: string): string[] {
   const q = normal(message);
-  const reports = /\b(report|reports|need|needs|issue|issues|problem|problems|concern|concerns|flood|road|water|electricity|health|school)\b/.test(q);
-  const impact = /\b(impact|project|projects|intervention|interventions|funding|funded|milestone|milestones|progress|budget)\b/.test(q);
-  const polls = /\b(poll|polls|vote|voting|election|elections|candidate|candidates|ballot)\b/.test(q);
-  const broad = /\b(what is happening|what's happening|whats happening|latest|recent|current|currently|trending|updates|today|right now)\b/.test(q);
+
+  const reports =
+    /\b(report|reports|reported issue|reported issues|community issue|community issues|need|needs|problem|problems|concern|concerns|flood|road|water|electricity|health|school)\b/.test(q);
+
+  const impact =
+    /\b(impact project|impact projects|project|projects|intervention|interventions|funding|funded|milestone|milestones|progress|budget)\b/.test(q);
+
+  const polls =
+    /\b(poll|polls|vote|voting|election|elections|candidate|candidates|ballot)\b/.test(q);
 
   const selected: string[] = [];
+
   if (reports) selected.push("reports");
   if (impact) selected.push("impact");
   if (polls) selected.push("polls");
-  if (broad && !selected.length) selected.push("reports", "impact", "polls");
+
   return selected;
 }
 
