@@ -167,9 +167,15 @@ async function readPublicRows(
     url.searchParams.set(key, value);
   }
 
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) {
+    throw new Error("Server-side knowledge access is not configured.");
+  }
+
   const response = await fetch(url.toString(), {
     headers: {
-      apikey: env.SUPABASE_ANON_KEY,
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
       Accept: "application/json",
     },
   });

@@ -168,8 +168,15 @@ export async function reindexKnowledge(
   );
 
   if (!response.ok) {
-    console.error("Supabase knowledge index write failed:", response.status);
-    throw new Error("Supabase could not save the semantic knowledge index.");
+    const detail = await response.text();
+    console.error(
+      "Supabase knowledge index write failed:",
+      response.status,
+      detail.slice(0, 2000),
+    );
+    throw new Error(
+      `Supabase knowledge index write failed (${response.status}): ${detail.slice(0, 500)}`,
+    );
   }
 
   const count = await response.json() as number;
