@@ -306,3 +306,44 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
 
 /* Native social sharing controls for the five public information sections */
 .section-share-row{display:flex;justify-content:flex-start;margin-top:10px}.section-share-button{display:inline-flex;align-items:center;gap:7px;min-height:34px}.section-share-button svg{flex:none}
+
+/* FixIt appearance preferences: Classic remains the default; Glass is opt-in. */
+.sidebar-appearance{margin:22px 0 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+.sidebar-appearance>span{display:block;margin:0 0 8px 2px;font-size:9px;letter-spacing:1.1px;font-weight:900;color:var(--muted)}
+.appearance-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:var(--ink);text-align:left;font-size:10px;font-weight:700}
+.appearance-toggle>span{flex:1}.appearance-toggle>b{font-size:9px;color:var(--green2)}
+.footer-theme-toggle{display:inline-flex!important;align-items:center;gap:7px;min-height:34px;padding:7px 11px!important;border:1px solid rgba(255,255,255,.35)!important;border-radius:9px;background:rgba(255,255,255,.1)!important;color:#fff!important;font-weight:800!important}
+.footer-theme-toggle:hover{background:rgba(255,255,255,.2)!important;color:#fff!important}
+
+/* Optional Liquid Glass layer. No geometry or interaction changes are introduced. */
+.ui-glass .topbar,.ui-glass .sidebar,.ui-glass .sidebar-appearance,.ui-glass .appearance-toggle,.ui-glass .footer,.ui-glass .modal,.ui-glass .tour-card,.ui-glass .cookie-banner,.ui-glass .toast,.ui-glass .filter-bar,.ui-glass .searchbox,.ui-glass .guide-search,.ui-glass .admin-tool-group,.ui-glass .admin-overview,.ui-glass .stat-card,.ui-glass .need-card,.ui-glass .impact-project,.ui-glass .about-section,.ui-glass .guide-chapter,.ui-glass .admin-metric,.ui-glass .policy-page,.ui-glass .howto-video,.ui-glass .form-section,.ui-glass .bottom-cta{
+ background-color:rgba(255,255,255,.76);
+ -webkit-backdrop-filter:blur(18px) saturate(155%);
+ backdrop-filter:blur(18px) saturate(155%);
+ border-color:rgba(255,255,255,.68);
+ box-shadow:0 8px 28px rgba(18,59,46,.07),inset 0 1px 0 rgba(255,255,255,.72);
+}
+.ui-glass .topbar{background:rgba(255,255,255,.82)}
+.ui-glass .sidebar{background:rgba(250,253,250,.84)}
+.ui-glass .footer{background:rgba(23,77,58,.88)}
+.ui-glass .nav-item.active{background:rgba(215,235,221,.82)}
+.ui-glass .nav-item:hover{background:rgba(232,243,235,.82)}
+.ui-glass .btn,.ui-glass .footer-theme-toggle{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ui-glass .modal-backdrop,.ui-glass .tour-backdrop{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+
+/* Dark / night theme. Classic light remains the first-visit default. */
+.theme-dark{color-scheme:dark;--green:#9bd8b6;--green2:#72c99a;--mint:#1b352a;--ink:#e8f1eb;--muted:#a0b0a6;--line:#34483d;--white:#17231d;background:#101a15;color:var(--ink)}
+.theme-dark .topbar,.theme-dark .sidebar,.theme-dark .sidebar-appearance,.theme-dark .appearance-toggle,.theme-dark .main-content .need-card,.theme-dark .stat-card,.theme-dark .impact-project,.theme-dark .impact-admin-form,.theme-dark .about-section,.theme-dark .policy-page,.theme-dark .guide-chapter,.theme-dark .guide-search,.theme-dark .admin-overview,.theme-dark .admin-metric,.theme-dark .howto-video,.theme-dark .form-section,.theme-dark .modal,.theme-dark .tour-card,.theme-dark .cookie-banner,.theme-dark .toast,.theme-dark .searchbox,.theme-dark .filter-bar,.theme-dark .admin-tool-group,.theme-dark .guide-admin input,.theme-dark .guide-admin textarea{
+ background-color:#18251e;color:var(--ink);border-color:#34483d;
+}
+.theme-dark .topbar{background:#17231d}.theme-dark .sidebar{background:#16231c}.theme-dark .footer{background:#0d1712;border-color:#34483d}
+.theme-dark .brand,.theme-dark .brand b,.theme-dark .nav-item,.theme-dark .nav-item.active,.theme-dark .sidebar-callout b,.theme-dark .page-heading h1,.theme-dark .section-title h2,.theme-dark .need-title,.theme-dark .impact-project h3,.theme-dark .guide-chapter-toggle b,.theme-dark .policy-page h2,.theme-dark .admin-overview-head h2,.theme-dark .modal h2,.theme-dark .tour-card h2{color:var(--ink)}
+.theme-dark .brand small,.theme-dark .national-tag,.theme-dark .side-label,.theme-dark .page-heading p,.theme-dark .need-description,.theme-dark .need-meta,.theme-dark .impact-project>p,.theme-dark .impact-project-meta,.theme-dark .guide-chapter-body p,.theme-dark .policy-page p,.theme-dark .policy-page li,.theme-dark .modal p,.theme-dark .tour-card p,.theme-dark .muted,.theme-dark .results-row,.theme-dark .admin-metric small,.theme-dark .admin-metric>span:last-child{color:#a4b4a9}
+.theme-dark .nav-item:hover,.theme-dark .nav-item.active{background:#243b2e}.theme-dark .sidebar-callout,.theme-dark .admin-tool-group,.theme-dark .admin-demographics-grid div,.theme-dark .impact-finance>div,.theme-dark .impact-update,.theme-dark .guide-chapter-toggle,.theme-dark .guide-chapter-body,.theme-dark .form-note,.theme-dark .mfa-enrol{background:#202f26;color:var(--ink);border-color:#3a5142}
+.theme-dark input,.theme-dark select,.theme-dark textarea,.theme-dark .guide-admin input,.theme-dark .guide-admin textarea,.theme-dark .mfa-enrol input,.theme-dark .mfa-settings input,.theme-dark .mfa-gate input{background:#111c16!important;color:#e8f1eb!important;border-color:#405849!important}
+.theme-dark input::placeholder,.theme-dark textarea::placeholder{color:#87998d}.theme-dark .footer-links a,.theme-dark .footer button:not(.footer-donate){color:#c5d9cb}.theme-dark .footer-powered{border-color:#34483d}.theme-dark .cookie-banner b,.theme-dark .modal h2{color:#e8f1eb}.theme-dark .guide-progress{background:#34483d}.theme-dark .guide-progress span{background:#72c99a}.theme-dark .vote-recorded-note{background:#20392a;color:#b9e7c9;border-color:#3a6248}
+.theme-dark .btn-outline{background:#1c2b22;color:#cde5d4;border-color:#52715d}.theme-dark .btn-outline:hover{background:#294333}.theme-dark .password-visibility{color:#b6c9bb}.theme-dark .password-visibility:hover{background:#263b2d;color:#d7f1df}
+.theme-dark .about-intro{background:linear-gradient(120deg,#1d3427,#202a22);border-color:#3b5745}.theme-dark .about-intro p,.theme-dark .about-section-content p{color:#b5c5ba}.theme-dark .about-brand-note span{background:#1c2b22;color:#bce5c9;border-color:#3b5745}.theme-dark .about-section-number,.theme-dark .admin-metric-icon{background:#294333;color:#bce5c9}
+.theme-dark.ui-glass .topbar,.theme-dark.ui-glass .sidebar,.theme-dark.ui-glass .sidebar-appearance,.theme-dark.ui-glass .appearance-toggle,.theme-dark.ui-glass .main-content .need-card,.theme-dark.ui-glass .stat-card,.theme-dark.ui-glass .impact-project,.theme-dark.ui-glass .about-section,.theme-dark.ui-glass .policy-page,.theme-dark.ui-glass .guide-chapter,.theme-dark.ui-glass .admin-overview,.theme-dark.ui-glass .admin-metric,.theme-dark.ui-glass .howto-video,.theme-dark.ui-glass .form-section,.theme-dark.ui-glass .modal,.theme-dark.ui-glass .cookie-banner{background-color:rgba(24,37,30,.82);border-color:rgba(190,220,199,.16);box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.06)}
+@media(prefers-reduced-transparency:reduce){.ui-glass .topbar,.ui-glass .sidebar,.ui-glass .sidebar-appearance,.ui-glass .appearance-toggle,.ui-glass .footer,.ui-glass .modal,.ui-glass .tour-card,.ui-glass .cookie-banner,.ui-glass .toast,.ui-glass .filter-bar,.ui-glass .searchbox,.ui-glass .guide-search,.ui-glass .admin-tool-group,.ui-glass .admin-overview,.ui-glass .stat-card,.ui-glass .need-card,.ui-glass .impact-project,.ui-glass .about-section,.ui-glass .guide-chapter,.ui-glass .admin-metric,.ui-glass .policy-page,.ui-glass .howto-video,.ui-glass .form-section,.ui-glass .bottom-cta{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#fff}}
+@media(prefers-reduced-motion:reduce){.ui-glass *{scroll-behavior:auto!important;transition:none!important}}
