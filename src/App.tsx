@@ -177,6 +177,9 @@ export default function App(){
 
  const autoLocalityCheck=useRef<Set<string>>(new Set());
   const [localityBusy,setLocalityBusy]=useState(false);
+ const [autoSignOutOnClose,setAutoSignOutOnClose]=useState(
+  ()=>localStorage.getItem('fixit-auto-signout-on-close')==='true'
+ );
  const [photoUrl,setPhotoUrl]=useState(''),[photoSize,setPhotoSize]=useState<{width:number;height:number}|null>(null),[photoZoom,setPhotoZoom]=useState(1),[photoX,setPhotoX]=useState(0),[photoY,setPhotoY]=useState(0),[photoBusy,setPhotoBusy]=useState(false),[profileEditOpen,setProfileEditOpen]=useState(false),[profileEditWarningOpen,setProfileEditWarningOpen]=useState(false);
  useEffect(()=>{
   if(!supabase)return;
@@ -212,11 +215,34 @@ export default function App(){
     })();
    },0);
   };
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+
+
+  const signOutMarker='fixit-signout-on-next-open';
+   const markSignOutOnClose=()=>{
+    if(localStorage.getItem('fixit-auto-signout-on-close')==='true'){
+     localStorage.setItem(signOutMarker,'1');
+    }
+   };
+   window.addEventListener('pagehide',markSignOutOnClose);
+   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+   if(event==='INITIAL_SESSION'&&session&&
+       localStorage.getItem('fixit-auto-signout-on-close')==='true'&&
+       localStorage.getItem('fixit-signout-on-next-open')==='1'){
+     localStorage.removeItem('fixit-signout-on-next-open');
+     queueSession(null);
+     window.setTimeout(()=>{void supabase!.auth.signOut()},0);
+     return;
+    }
    if(event==='PASSWORD_RECOVERY'){setPasswordRecovery(true);setAuthOpen(true)}else if(session){setAuthOpen(false)}
    queueSession(session);
   });
-  return()=>{live=false;sessionGeneration++;if(scheduled!==undefined)window.clearTimeout(scheduled);subscription.unsubscribe()};
+  return()=>{
+   live=false;
+   sessionGeneration++;
+   if(scheduled!==undefined)window.clearTimeout(scheduled);
+
+   window.removeEventListener('pagehide',markSignOutOnClose);subscription.unsubscribe();
+  };
  },[]);
  useEffect(()=>{if(!supabase)return;const retry=async()=>{const {data}=await supabase!.auth.getSession();if(!data.session)return;let key=localStorage.getItem('fixit-installation-id');if(!key){key=crypto.randomUUID();localStorage.setItem('fixit-installation-id',key)}const {error}=await supabase!.rpc('claim_device_installation',{p_device_key:key});if(error&&/already associated with another FixIt account/i.test(error.message)){await supabase!.auth.signOut();setProfile(null);flash(error.message);}};window.addEventListener('online',retry);return()=>window.removeEventListener('online',retry)},[]);
  async function claimDeviceInstallation():Promise<boolean>{if(!supabase)return false;try{let key=localStorage.getItem('fixit-installation-id');if(!key){key=crypto.randomUUID();localStorage.setItem('fixit-installation-id',key)}const {error}=await supabase.rpc('claim_device_installation',{p_device_key:key});if(!error)return true;const message=error.message||'Device verification failed.';if(/already associated with another FixIt account/i.test(message)){await supabase.auth.signOut();setProfile(null);flash(message);return false;}if(!navigator.onLine||/network|fetch|timeout|temporar|failed to fetch|connection/i.test(message)){flash('Your FixIt session has been preserved. Device verification will retry when your connection returns.');return true;}flash('We could not complete device verification. Your sign-in has been preserved; please try again shortly.');return true;}catch(error){const message=error instanceof Error?error.message:'Device verification could not be completed.';if(/already associated with another FixIt account/i.test(message)){await supabase.auth.signOut();setProfile(null);flash(message);return false;}flash('Your FixIt session has been preserved. Device verification will retry when your connection returns.');return true;}}
@@ -542,7 +568,23 @@ async function castVote(n:Need,type:VoteType){if(!profile){setAuthOpen(true);ret
      <div className="profile-account-card"><h4>Personal information</h4><div className="profile-account-row"><span>Gender</span><b>{profile.gender?(profile.gender==='prefer_not_to_say'?'Prefer not to say':profile.gender==='male'?'Male':'Female'):'Not provided'}</b><button className="btn btn-outline btn-small" onClick={editGender}>Update</button></div><div className="profile-account-row"><span>Account role</span><b>{profile.role==='user'?'Concerned Citizen':profile.role==='govrep'?'Government Representative':profile.role==='volunteer'?'Volunteer':profile.role}</b></div><div className="profile-account-row"><span>Voting eligibility</span><b>{!profile.locality_verified?'Not yet eligible':profile.locality_verification_level==='lga'?'LGA and wider polls':'Verified community polls'}</b></div></div>
      <div className="profile-account-card"><h4>Locality verification</h4><p>{profile.locality_verified?'Your locality has been verified.':'Verify your residence to participate in location-based voting and community activities.'}</p>{!profile.locality_verified&&<button className="btn btn-primary btn-small" onClick={requestLocality} disabled={localityBusy}>{localityBusy?'Submitting…':'Request locality verification'}</button>}</div>
      <PushNotificationSettings userId={profile.id} verified={profile.locality_verified}/><div className="profile-account-card"><h4>Membership programmes</h4>{profile.locality_verified&&(profile.role==='user'||profile.role==='volunteer')&&<>{profile.role==='user'&&<GovRepApplyPanel profile={profile} flash={flash}/>}<VolunteerApplyPanel profile={profile} flash={flash}/></>}</div>
-     <div className="profile-account-card"><h4>Security & rewards</h4><MfaSecuritySettings flash={flash} isAdmin={profile.role==='admin'}/><WithdrawalPinSetup flash={flash}/><button className="btn btn-outline btn-small" onClick={editProfile}>Edit personal information</button><button className="btn btn-outline btn-small" onClick={signOut}><LogOut size={14}/> Sign out</button><button className="btn btn-outline btn-small danger-outline" onClick={deleteAccount}>Delete my account</button></div>
+     <div className="profile-account-card"><h4>Security & rewards</h4><label className="auto-signout-setting">
+ <span className="auto-signout-copy">
+  <strong>Sign out when I close FixIt</strong>
+  <small>End your session when you close FixIt. You will need to sign in again when you return.</small>
+ </span>
+ <input
+  type="checkbox"
+  checked={autoSignOutOnClose}
+  onChange={event=>{
+   const enabled=event.currentTarget.checked;
+   localStorage.setItem('fixit-auto-signout-on-close',enabled?'true':'false');
+   setAutoSignOutOnClose(enabled);
+  }}
+  aria-label="Sign out when I close FixIt"
+ />
+</label>
+<MfaSecuritySettings flash={flash} isAdmin={profile.role==='admin'}/><WithdrawalPinSetup flash={flash}/><button className="btn btn-outline btn-small" onClick={editProfile}>Edit personal information</button><button className="btn btn-outline btn-small" onClick={signOut}><LogOut size={14}/> Sign out</button><button className="btn btn-outline btn-small danger-outline" onClick={deleteAccount}>Delete my account</button></div>
     </div>
    </section>
   </div>:<div className="impact-empty"><div className="impact-icon"><Users size={28}/></div><h3>Join your community on FixIt</h3><p>Create an account to report needs, vote on local reports and follow progress.</p><button className="btn btn-primary" onClick={()=>setAuthOpen(true)}>Create account / Sign in</button></div>}

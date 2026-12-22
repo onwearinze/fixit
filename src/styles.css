@@ -347,3 +347,40 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
 .theme-dark.ui-glass .topbar,.theme-dark.ui-glass .sidebar,.theme-dark.ui-glass .sidebar-appearance,.theme-dark.ui-glass .appearance-toggle,.theme-dark.ui-glass .main-content .need-card,.theme-dark.ui-glass .stat-card,.theme-dark.ui-glass .impact-project,.theme-dark.ui-glass .about-section,.theme-dark.ui-glass .policy-page,.theme-dark.ui-glass .guide-chapter,.theme-dark.ui-glass .admin-overview,.theme-dark.ui-glass .admin-metric,.theme-dark.ui-glass .howto-video,.theme-dark.ui-glass .form-section,.theme-dark.ui-glass .modal,.theme-dark.ui-glass .cookie-banner{background-color:rgba(24,37,30,.82);border-color:rgba(190,220,199,.16);box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.06)}
 @media(prefers-reduced-transparency:reduce){.ui-glass .topbar,.ui-glass .sidebar,.ui-glass .sidebar-appearance,.ui-glass .appearance-toggle,.ui-glass .footer,.ui-glass .modal,.ui-glass .tour-card,.ui-glass .cookie-banner,.ui-glass .toast,.ui-glass .filter-bar,.ui-glass .searchbox,.ui-glass .guide-search,.ui-glass .admin-tool-group,.ui-glass .admin-overview,.ui-glass .stat-card,.ui-glass .need-card,.ui-glass .impact-project,.ui-glass .about-section,.ui-glass .guide-chapter,.ui-glass .admin-metric,.ui-glass .policy-page,.ui-glass .howto-video,.ui-glass .form-section,.ui-glass .bottom-cta{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#fff}}
 @media(prefers-reduced-motion:reduce){.ui-glass *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Optional automatic sign-out preference */
+.auto-signout-setting{
+ width:100%;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ padding:10px 0;
+ border-top:1px solid #edf1ec;
+ cursor:pointer;
+}
+.auto-signout-copy{
+ display:flex;
+ flex-direction:column;
+ gap:5px;
+ min-width:0;
+}
+.auto-signout-copy strong{
+ font-size:11px;
+ font-weight:800;
+ color:#334b39;
+}
+.auto-signout-copy small{
+ font-size:10px;
+ line-height:1.55;
+ color:#7a877d;
+}
+.auto-signout-setting input{
+ width:19px;
+ height:19px;
+ flex:0 0 19px;
+ margin:0;
+ accent-color:#16834a;
+ cursor:pointer;
+}
