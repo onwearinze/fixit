@@ -588,3 +588,34 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
     will-change: auto;
   }
 }
+
+/* FixIt homepage headline: real, looping typewriter effect is controlled by React. */
+.hero-headline .hero-type-line-one,
+.hero-headline .hero-type-line-two {
+  animation: none !important;
+  clip-path: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  will-change: auto;
+}
+
+.hero-type-cursor {
+  display: inline-block;
+  margin-left: 3px;
+  font-style: normal;
+  font-weight: 400;
+  animation: fixit-cursor-blink 0.8s steps(2, start) infinite;
+}
+
+@keyframes fixit-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-type-cursor {
+    animation: none;
+    visibility: hidden;
+  }
+}

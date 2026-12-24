@@ -36,6 +36,64 @@ function makeSocialShareUrl(kind:'report'|'poll',token:string,referralCode?:stri
  return url.toString();
 }
 function validatePublicEvidence(files:FileList|null,allowedTypes:string[]){const selected=Array.from(files||[]);if(selected.length>5)throw new Error('You can upload up to 5 evidence files.');for(const file of selected){if(file.size>PUBLIC_EVIDENCE_MAX_BYTES)throw new Error('Each public evidence file must be 8MB or smaller.');if(!allowedTypes.includes(file.type))throw new Error('Unsupported evidence format. Please use '+allowedTypes.map(x=>x.replace('image/','').replace('application/','')).join(', ')+'.');}return selected;}
+
+function TypedHeadline() {
+  const a = "See a need.";
+  const b = "Let's FixIt.";
+  const total = a.length + b.length;
+
+  const [n, setN] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(media.matches);
+
+    update();
+    media.addEventListener("change", update);
+
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setN(total);
+      return;
+    }
+
+    const delay =
+      n === total ? 1800 :
+      n === a.length ? 700 :
+      180;
+
+    const timer = window.setTimeout(() => {
+      setN(current => current >= total ? 0 : current + 1);
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [n, reducedMotion]);
+
+  const complete = n === total;
+
+  return (
+    <h1 className="hero-headline" aria-label={`${a} ${b}`}>
+      <span className="hero-type-line hero-type-line-one" aria-hidden="true">
+        {a.slice(0, n)}
+      </span>
+      {!complete && n <= a.length && (
+        <span className="hero-type-cursor" aria-hidden="true">|</span>
+      )}
+      <br />
+      <em className="hero-type-line hero-type-line-two" aria-hidden="true">
+        {b.slice(0, Math.max(0, n - a.length))}
+      </em>
+      {!complete && n > a.length && (
+        <span className="hero-type-cursor" aria-hidden="true">|</span>
+      )}
+    </h1>
+  );
+}
+
 export default function App(){
  const validTabs:Tab[]=['home','explore','report','impact','voting','profile','admin','about','howitworks','completeguide','privacy','cookies','terms'];
  const [tab,setTabState]=useState<Tab>(()=>{const requested=window.location.hash.slice(1) as Tab;return validTabs.includes(requested)?requested:(()=>{const saved=localStorage.getItem('fixit-current-tab') as Tab;return validTabs.includes(saved)?saved:new URLSearchParams(window.location.search).has('report')?'explore':new URLSearchParams(window.location.search).has('poll')?'voting':'home'})()}),[profile,setProfile]=useState<Profile|null>(null),[needs,setNeeds]=useState<Need[]>(demoNeeds),[loading,setLoading]=useState(false),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[category,setCategory]=useState('All categories'),[status,setStatus]=useState('All statuses'),[selected,setSelected]=useState<Need|null>(null),[authOpen,setAuthOpen]=useState(false),[menuOpen,setMenuOpen]=useState(false),[showReport,setShowReport]=useState(false),[votes,setVotes]=useState<Record<string,VoteType>>({}),[votesLoaded,setVotesLoaded]=useState(false);
@@ -540,7 +598,7 @@ async function castVote(n:Need,type:VoteType){if(!profile){setAuthOpen(true);ret
  <SeasonalExperience theme={seasonalTheme} showFlowers={showFlowerSplash}/>
  <div className="layout"><aside className={`sidebar ${menuOpen?'open':''}`}><div className="side-label">WORKSPACE</div>{nav.map(item=><button key={item.id} className={`nav-item ${tab===item.id?'active':''}`} onClick={()=>{if(item.id==='report')openReport();else setTab(item.id);setMenuOpen(false)}}><item.icon size={18}/><span>{item.label}</span>{item.id==='report'&&<span className="nav-plus">+</span>}</button>)}{profile&&['admin','verifier','moderator'].includes(profile.role)&&<><div className="side-label side-label-spaced">MANAGEMENT</div><button className={`nav-item ${tab==='admin'?'active':''}`} onClick={()=>setTab('admin')}><Shield size={18}/><span>Admin workspace</span></button></>}<div className="side-label side-label-spaced">HOW IT WORKS</div><button className={`nav-item ${tab==='howitworks'?'active':''}`} onClick={()=>{setTab('howitworks');setMenuOpen(false)}}><FileText size={18}/><span>Video Guides</span></button><button className={`nav-item ${tab==='completeguide'?'active':''}`} onClick={()=>{setTab('completeguide');setMenuOpen(false)}}><BookOpen size={18}/><span>Complete Guide</span></button><div className="sidebar-appearance"><span>INTERFACE STYLE</span><button type="button" className="appearance-toggle" onClick={toggleInterfaceStyle} aria-pressed={interfaceStyle==='glass'}><Layers size={16}/><span>{interfaceStyle==='glass'?'Liquid Glass enabled':'Switch to Liquid Glass'}</span><b>{interfaceStyle==='glass'?'ON':'OFF'}</b></button></div><div className="sidebar-bottom"><div className="sidebar-callout"><div className="callout-icon"><Heart size={17}/></div><b>Every community matters.</b><p>Help make local needs visible and actionable.</p><button onClick={openReport}>Report a need <ArrowUpRight size={14}/></button></div><div className="side-foot">FIXIT FOUNDATION · NIGERIA</div></div></aside>
  <main className="main-content"><div className="mobile-greeting"><span>FIXIT COMMUNITY</span><b>Let's make things better.</b></div>{!configured&&<div className="demo-banner"><span><Activity size={16}/> Preview mode</span><p>Sample data is displayed. Connect Supabase to enable accounts, reports, voting and live data.</p></div>}
- {tab==='home'&&<><section className="hero" data-tour-anchor="home"><div className="hero-copy"><span className="eyebrow">COMMUNITY-POWERED CHANGE</span><h1 className="hero-headline" aria-label="See a need. Let's FixIt."><span className="hero-type-line hero-type-line-one" aria-hidden="true">See a need.</span><br/><em className="hero-type-line hero-type-line-two" aria-hidden="true">Let's FixIt.</em></h1><p>Make the needs in your community visible. Bring neighbours together. Help turn shared concerns into real action.</p><div className="hero-actions"><button className="btn btn-light" onClick={openReport}><Plus size={17}/> Report a community need</button><button className="btn btn-ghost" onClick={()=>setTab('explore')}>Explore needs <ArrowUpRight size={16}/></button></div></div><div className="hero-art"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-illustration"><MapPin size={48}/><span className="pin-dot">✓</span></div><div className="floating-note note-one"><Check size={14}/> Community verified</div><div className="floating-note note-two"><Heart size={14}/> Neighbours united</div></div><div className="hero-footer"><span><span className="mini-dot"/> COMMUNITY FIRST</span><span>36 STATES + FCT</span></div></section><section className="stats-grid"><Stat icon={<ClipboardList/>} label="Community needs" value={needs.length.toLocaleString()} detail="Visible reports"/><Stat icon={<BadgeCheck/>} label="Verified needs" value={needs.filter(n=>['verified','verified_qualified'].includes(n.status)).length.toLocaleString()} detail="Passed review"/><Stat icon={<HandHeart/>} label="Priority needs" value={needs.filter(n=>(n.priority_score||0)>=65).length.toLocaleString()} detail="Ready for attention"/><Stat icon={<MapPin/>} label="States & FCT" value="37" detail="National coverage"/></section><HomeNationalPolls onOpen={()=>setTab('voting')}/><SectionTitle title="Needs gaining attention" subtitle="Explore community reports and add your local voice." action="See all needs" onAction={()=>setTab('explore')}/><NeedList needs={filtered.slice(0,3)} onSelect={setSelected} onVote={castVote} votes={votes} signedIn={!!profile}/><section className="bottom-cta"><div><span className="eyebrow">YOUR COMMUNITY. YOUR VOICE.</span><h2>Something needs fixing?</h2><p>Share what your community needs. Give others a chance to support it.</p></div><button className="btn btn-primary" onClick={openReport}>Make a report <ArrowUpRight size={16}/></button></section></>}
+ {tab==='home'&&<><section className="hero" data-tour-anchor="home"><div className="hero-copy"><span className="eyebrow">COMMUNITY-POWERED CHANGE</span><TypedHeadline/><p>Make the needs in your community visible. Bring neighbours together. Help turn shared concerns into real action.</p><div className="hero-actions"><button className="btn btn-light" onClick={openReport}><Plus size={17}/> Report a community need</button><button className="btn btn-ghost" onClick={()=>setTab('explore')}>Explore needs <ArrowUpRight size={16}/></button></div></div><div className="hero-art"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-illustration"><MapPin size={48}/><span className="pin-dot">✓</span></div><div className="floating-note note-one"><Check size={14}/> Community verified</div><div className="floating-note note-two"><Heart size={14}/> Neighbours united</div></div><div className="hero-footer"><span><span className="mini-dot"/> COMMUNITY FIRST</span><span>36 STATES + FCT</span></div></section><section className="stats-grid"><Stat icon={<ClipboardList/>} label="Community needs" value={needs.length.toLocaleString()} detail="Visible reports"/><Stat icon={<BadgeCheck/>} label="Verified needs" value={needs.filter(n=>['verified','verified_qualified'].includes(n.status)).length.toLocaleString()} detail="Passed review"/><Stat icon={<HandHeart/>} label="Priority needs" value={needs.filter(n=>(n.priority_score||0)>=65).length.toLocaleString()} detail="Ready for attention"/><Stat icon={<MapPin/>} label="States & FCT" value="37" detail="National coverage"/></section><HomeNationalPolls onOpen={()=>setTab('voting')}/><SectionTitle title="Needs gaining attention" subtitle="Explore community reports and add your local voice." action="See all needs" onAction={()=>setTab('explore')}/><NeedList needs={filtered.slice(0,3)} onSelect={setSelected} onVote={castVote} votes={votes} signedIn={!!profile}/><section className="bottom-cta"><div><span className="eyebrow">YOUR COMMUNITY. YOUR VOICE.</span><h2>Something needs fixing?</h2><p>Share what your community needs. Give others a chance to support it.</p></div><button className="btn btn-primary" onClick={openReport}>Make a report <ArrowUpRight size={16}/></button></section></>}
  {tab==='explore'&&<><PageHeading eyebrow="DISCOVER COMMUNITY NEEDS" title="Explore needs" subtitle="Find reports, see what your neighbours support and follow progress."/><div className="filter-bar" data-tour-anchor="explore"><div className="searchbox"><Search size={17}/><input placeholder="Search reports by title, issue, community, LGA or state" value={query} onChange={e=>setQuery(e.target.value)}/></div><select value={category} onChange={e=>setCategory(e.target.value)}><option>All categories</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select><select value={status} onChange={e=>setStatus(e.target.value)}><option>All statuses</option>{Object.keys(statusLabel).map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></div><div className="results-row"><span>{exploreDisplay.length} reports shown</span><span className="muted">{exploreGroups.eligible.length?"Available in your verified locality":exploreGroups.state.length?"No eligible local reports; showing reports from your state":exploreGroups.other.length?"No reports from your state; showing reports from elsewhere":"No reports available"}</span></div>{profile&&!profile.locality_verified&&<div className="form-note"><span>Your locality is not yet verified, so you cannot participate in reports. Complete locality verification from My profile to join activities in your area.</span></div>}{profile?.locality_verified&&!exploreGroups.eligible.length&&<div className="form-note"><span>{exploreGroups.state.length?`There are currently no reports you can participate in from your verified ward or LGA. Here are other reports from ${profile.state}.` : exploreGroups.other.length?`There are currently no available reports from your ward, LGA or ${profile.state}. You can explore reports from other states while waiting for local reports.`:`There are currently no available reports from your ward, LGA or ${profile.state}. Be the first to report a need in your community.`} <button className="btn btn-primary btn-small" onClick={openReport}>Report a community need</button></span></div>}<NeedList needs={exploreDisplay} onSelect={setSelected} onVote={castVote} votes={votes} signedIn={!!profile}/></>}
  {tab==='report'&&<><PageHeading eyebrow="COMMUNITY REPORTING" title="Report a need" subtitle="Tell Nigeria what your community needs. A clear report helps others understand and support it." onShare={()=>void shareSection('report')}/><ReportForm profile={profile} onDone={()=>{setShowReport(false);setTab('explore');loadNeeds();flash('Your community need has been submitted.')}} onCancel={()=>setTab('home')} flash={flash} /></>}
  {tab==='impact'&&<ImpactTracker needs={needs} profile={profile} onExplore={()=>setTab('explore')} onShare={()=>void shareSection('impact')}/>}
