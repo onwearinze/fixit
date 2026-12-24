@@ -384,3 +384,207 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
  accent-color:#16834a;
  cursor:pointer;
 }
+
+/* FixIt home hero motion — lightweight, CSS-only and scoped to the home hero. */
+@keyframes fixit-hero-type {
+  0%, 5% { clip-path: inset(0 100% 0 0); }
+  25%, 73% { clip-path: inset(0 0 0 0); }
+  82%, 100% { clip-path: inset(0 100% 0 0); }
+}
+@keyframes fixit-hero-green {
+  0%, 100% { background-color: #123b2e; }
+  50% { background-color: #18513d; }
+}
+@keyframes fixit-hero-cta-glow {
+  0%, 100% {
+    background-color: #fff;
+    box-shadow: 0 0 0 0 rgba(244,163,64,0), 0 5px 18px rgba(4,30,20,.08);
+  }
+  50% {
+    background-color: #f4b15b;
+    box-shadow: 0 0 0 3px rgba(244,177,91,.22), 0 0 25px rgba(244,163,64,.52);
+  }
+}
+@keyframes fixit-hero-bubble {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.055); }
+}
+@keyframes fixit-hero-orbit {
+  0%, 100% { transform: scale(1); opacity: .72; }
+  50% { transform: scale(1.045); opacity: 1; }
+}
+@keyframes fixit-hero-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.hero { animation: fixit-hero-green 10s ease-in-out infinite; }
+.hero-headline .hero-type-line {
+  display: inline-block;
+  white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+  will-change: clip-path;
+  animation: fixit-hero-type 7.2s steps(12, end) infinite;
+}
+.hero-headline .hero-type-line-two { animation-delay: .85s; }
+.hero-actions .btn-light { animation: fixit-hero-cta-glow 4.8s ease-in-out infinite; }
+.hero-orbit.orbit-one { animation: fixit-hero-orbit 6s ease-in-out infinite; }
+.hero-orbit.orbit-two { animation: fixit-hero-orbit 6s ease-in-out infinite reverse; }
+.hero-illustration { animation: fixit-hero-float 5s ease-in-out infinite; }
+.hero-illustration .pin-dot { animation: fixit-hero-bubble 3.8s ease-in-out infinite; }
+.hero:after { transform-origin: center; animation: fixit-hero-bubble 4.6s ease-in-out infinite; }
+.hero .floating-note { animation: fixit-hero-float 5.5s ease-in-out infinite; }
+.hero .note-two { animation-delay: -2.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .hero, .hero-headline .hero-type-line, .hero-actions .btn-light,
+  .hero-orbit.orbit-one, .hero-orbit.orbit-two, .hero-illustration,
+  .hero-illustration .pin-dot, .hero:after, .hero .floating-note {
+    animation: none !important;
+    clip-path: none;
+    will-change: auto;
+  }
+}
+
+/* Refined FixIt hero motion */
+@keyframes fixit-letter-type {
+  0%, 5% { clip-path: inset(0 100% 0 0); }
+  38%, 76% { clip-path: inset(0 0 0 0); }
+  88%, 100% { clip-path: inset(0 100% 0 0); }
+}
+
+.hero-headline .hero-type-line-one {
+  animation: fixit-letter-type 7.2s steps(11, end) infinite;
+}
+
+.hero-headline .hero-type-line-two {
+  animation: fixit-letter-type 7.2s steps(12, end) infinite;
+  animation-delay: 1.1s;
+}
+
+/* Stronger location pulse */
+.hero-orbit.orbit-one,
+.hero-orbit.orbit-two {
+  opacity: 1;
+  animation-name: fixit-location-pulse;
+}
+
+@keyframes fixit-location-pulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+/* Explore arrow blinks independently */
+@keyframes fixit-explore-arrow-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.hero-actions .btn-ghost svg {
+  animation: fixit-explore-arrow-blink 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-headline .hero-type-line-one,
+  .hero-headline .hero-type-line-two,
+  .hero-orbit.orbit-one,
+  .hero-orbit.orbit-two,
+  .hero-actions .btn-ghost svg {
+    animation: none !important;
+    clip-path: none;
+    opacity: 1;
+  }
+}
+
+/* FixIt hero: smooth slide-in, hold, fast wipe-out */
+@keyframes fixit-hero-slide-wipe {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+    clip-path: inset(0 100% 0 0);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+.hero-headline .hero-type-line-one,
+.hero-headline .hero-type-line-two {
+  animation: fixit-hero-slide-wipe 6s ease-in-out infinite;
+}
+
+.hero-headline .hero-type-line-two {
+  animation-delay: 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-headline .hero-type-line-one,
+  .hero-headline .hero-type-line-two {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+}
+
+/* Final FixIt headline motion: slide in, hold, fast directional wipe */
+@keyframes fixit-hero-final-reveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-24px);
+    clip-path: inset(0 100% 0 0);
+  }
+
+  14% {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+
+  72% {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(12px);
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+.hero-headline .hero-type-line-one,
+.hero-headline .hero-type-line-two {
+  display: inline-block;
+  animation: fixit-hero-final-reveal 6s cubic-bezier(.22,.61,.36,1) infinite !important;
+  animation-delay: 0s !important;
+  will-change: transform, opacity, clip-path;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-headline .hero-type-line-one,
+  .hero-headline .hero-type-line-two {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    will-change: auto;
+  }
+}
