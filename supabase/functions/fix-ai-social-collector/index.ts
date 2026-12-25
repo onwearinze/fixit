@@ -5,6 +5,7 @@ type CollectionStatus = "success" | "no_results" | "provider_error" | "request_e
 type Source = {
   id: string; platform: Platform; source_type: string; source_key: string;
   query: string; display_name: string; priority: number;
+  last_collected_at: string | null;
 };
 type SocialPost = {
   platform: Platform; external_id: string; source_id: string; source_name: string;
@@ -96,7 +97,7 @@ async function supabase(path: string, init: RequestInit = {}): Promise<{ data: u
   return { data, headers: response.headers };
 }
 async function loadSources(): Promise<Source[]> {
-  const q = new URLSearchParams({ select: "id,platform,source_type,source_key,query,display_name,priority", enabled: "eq.true", order: "priority.asc", limit: String(MAX_SOURCES_PER_RUN) });
+  const q = new URLSearchParams({ select: "id,platform,source_type,source_key,query,display_name,priority,last_collected_at", enabled: "eq.true", order: "last_collected_at.asc.nullsfirst,priority.asc", limit: String(MAX_SOURCES_PER_RUN) });
   const { data } = await supabase(`/rest/v1/fix_ai_social_sources?${q}`);
   if (!Array.isArray(data)) return [];
   return data.map(obj).filter(row => typeof row.id === "string" && typeof row.source_key === "string" && typeof row.query === "string" && ALLOWED_PLATFORMS.has(row.platform as Platform)) as unknown as Source[];
@@ -146,6 +147,19 @@ async function writeLog(input: { source: Source; endpoint: string; status: Colle
     provider_http_status: input.providerStatus ?? null, error_message: input.error?.slice(0, 500) ?? null,
   }) });
 }
+async function touchSource(source: Source): Promise<void> {
+  try {
+    const now = new Date().toISOString();
+    await supabase(`/rest/v1/fix_ai_social_sources?id=eq.${encodeURIComponent(source.id)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ last_collected_at: now, updated_at: now }),
+    });
+  } catch (error) {
+    console.error("Could not update social source collection time:", error instanceof Error ? error.message : "unknown error");
+  }
+}
+
 async function dailyUsage(): Promise<number> {
   const midnight = new Date(); midnight.setUTCHours(0, 0, 0, 0);
   const q = new URLSearchParams({ select: "id", created_at: `gte.${midnight.toISOString()}`, limit: String(MAX_DAILY_CALLS + 1) });
@@ -158,23 +172,26 @@ async function collect(source: Source): Promise<{ source: string; platform: Plat
     const result = await runMonid(source, endpoint); runId = result.runId; providerStatus = result.providerStatus;
     if (providerStatus === 404) {
       await writeLog({ source, endpoint, status: "no_results", runId, providerStatus });
+      await touchSource(source);
       return { source: source.source_key, platform: source.platform, status: "no_results", count: 0 };
     }
     if (providerStatus < 200 || providerStatus >= 300) {
       const error = `Monid provider returned HTTP ${providerStatus}`;
       await writeLog({ source, endpoint, status: "provider_error", runId, providerStatus, error });
+      await touchSource(source);
       return { source: source.source_key, platform: source.platform, status: "provider_error", count: 0, error };
     }
     const posts = extractItems(result.output).map(item => normalizePost(source.platform, source, item)).filter((post): post is SocialPost => post !== null);
     if (posts.length) await supabase("/rest/v1/fix_ai_social_posts", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(posts) });
     const status: CollectionStatus = posts.length ? "success" : "no_results";
     await writeLog({ source, endpoint, status, count: posts.length, runId, providerStatus });
-    await supabase(`/rest/v1/fix_ai_social_sources?id=eq.${encodeURIComponent(source.id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ last_collected_at: new Date().toISOString(), updated_at: new Date().toISOString() }) });
+    await touchSource(source);
     return { source: source.source_key, platform: source.platform, status, count: posts.length };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown collection error";
     try { await writeLog({ source, endpoint, status: "request_error", runId, providerStatus: providerStatus || null, error: message }); }
     catch (logError) { console.error("Could not write collection error log:", logError); }
+    await touchSource(source);
     return { source: source.source_key, platform: source.platform, status: "request_error", count: 0, error: message.slice(0, 300) };
   }
 }
