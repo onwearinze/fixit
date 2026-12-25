@@ -142,7 +142,7 @@ async function runMonid(source: Source, endpoint: string): Promise<{ output: unk
 }
 async function writeLog(input: { source: Source; endpoint: string; status: CollectionStatus; count?: number; runId?: string | null; providerStatus?: number | null; error?: string }): Promise<void> {
   await supabase("/rest/v1/fix_ai_social_collection_logs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({
-    source_id: input.source.id, platform: input.source.platform, endpoint, status: input.status,
+    source_id: input.source.id, platform: input.source.platform, endpoint: input.endpoint, status: input.status,
     result_count: input.count ?? 0, run_id: input.runId ?? null,
     provider_http_status: input.providerStatus ?? null, error_message: input.error?.slice(0, 500) ?? null,
   }) });
