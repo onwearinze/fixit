@@ -619,3 +619,51 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
     visibility: hidden;
   }
 }
+
+/* Fix AI social collector: responsive collection summary and source results. */
+.social-collection-result{display:grid;gap:16px;width:100%;max-width:100%;min-width:0;margin-top:12px;padding:16px;border:1px solid #e4e9e3;border-radius:16px;background:#fff;box-sizing:border-box;color:#344b3d}
+.social-collection-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.social-collection-heading>strong{font-size:15px;line-height:1.4;color:#236447}
+.social-collection-heading>small{font-size:11px;color:#78857b}
+.social-collection-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.social-collection-summary>div{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border:1px solid #e7ede7;border-radius:11px;background:#f7faf7}
+.social-collection-summary span{font-size:11px;line-height:1.35;color:#738076;overflow-wrap:anywhere}
+.social-collection-summary strong{font-size:20px;line-height:1.2;color:#174d3a;font-variant-numeric:tabular-nums}
+.social-source-results{min-width:0;width:100%}
+.social-source-results h4{margin:0 0 10px;font-size:14px;color:#263d31}
+.social-source-table-wrap{width:100%;max-width:100%;overflow-x:auto;border:1px solid #e5ebe5;border-radius:12px}
+.social-source-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.social-source-table th,.social-source-table td{padding:11px 12px;border-bottom:1px solid #edf1ed;vertical-align:top;overflow-wrap:anywhere}
+.social-source-table th{background:#f5f8f5;color:#536458;font-size:11px;font-weight:800;white-space:nowrap}
+.social-source-table tbody tr:last-child td{border-bottom:0}
+.social-source-table td{color:#45574a}
+.social-status{display:inline-block;padding:4px 8px;border-radius:999px;background:#eaf5ed;color:#236447;font-size:10px;font-weight:800;white-space:nowrap}
+.social-status-failed,.social-status-error{background:#fff0ed;color:#a4473d}
+.theme-dark .social-collection-result{background:#18251e;border-color:#34483d;color:#e8f1eb}
+.theme-dark .social-collection-heading>strong,.theme-dark .social-source-results h4{color:#cde5d4}
+.theme-dark .social-collection-heading>small{color:#a4b4a9}
+.theme-dark .social-collection-summary>div{background:#202f26;border-color:#3a5142}
+.theme-dark .social-collection-summary span{color:#a4b4a9}
+.theme-dark .social-collection-summary strong{color:#cde5d4}
+.theme-dark .social-source-table-wrap{border-color:#34483d}
+.theme-dark .social-source-table th{background:#202f26;color:#c5d9cb}
+.theme-dark .social-source-table td{border-color:#34483d;color:#d6e3d9}
+@media(max-width:640px){
+ .social-collection-result{padding:12px;gap:13px}
+ .social-collection-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .social-collection-summary>div{padding:10px}
+ .social-collection-summary strong{font-size:18px}
+ .social-source-table-wrap{overflow:visible;border:0}
+ .social-source-table,.social-source-table tbody{display:block;width:100%}
+ .social-source-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .social-source-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;margin:0 0 10px;padding:12px;border:1px solid #e5ebe5;border-radius:11px;background:#fbfdfb}
+ .social-source-table tr:last-child{margin-bottom:0}
+ .social-source-table td{display:flex;flex-direction:column;gap:3px;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+ .social-source-table td::before{content:attr(data-label);font-size:10px;font-weight:800;color:#849087;text-transform:uppercase;letter-spacing:.035em}
+ .social-source-table td[data-label="Source"]{grid-column:1/-1;font-size:13px;font-weight:800;color:#263d31}
+ .social-source-table td[data-label="Posts"]{align-items:flex-end;text-align:right}
+ .social-source-table td[data-label="Details"]{grid-column:1/-1}
+ .theme-dark .social-source-table tr{background:#202f26;border-color:#3a5142}
+ .theme-dark .social-source-table td[data-label="Source"]{color:#e8f1eb}
+ .theme-dark .social-source-table td::before{color:#a4b4a9}
+}

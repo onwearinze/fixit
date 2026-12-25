@@ -148,28 +148,54 @@ export function FixAISocialCollectorAdmin() {
       )}
 
       {result && (
-        <div className="form-note" role="status">
-          <strong>
-            Collection {result.success ? 'completed successfully' : 'completed with errors'}
-          </strong>
-          <p>
-            Sources processed: {result.processed} · Successful: {result.successful}
-            {' '}· No results: {result.noResults} · Failed: {result.failed}
-          </p>
-          <p>
-            Posts saved: {result.collectedPosts} · Daily calls recorded:{' '}
-            {result.dailyCallsRecorded}/{result.dailyLimit}
-          </p>
-          {result.results.map((item, index) => (
-            <p key={`${item.source}-${index}`}>
-              <strong>{item.source}</strong> ({item.platform}): {item.status}
-              {' '}· {item.count} posts
-              {item.error ? ` · ${item.error}` : ''}
-            </p>
-          ))}
-          <small>
-            Completed: {new Date(result.completedAt).toLocaleString()}
-          </small>
+        <div className="social-collection-result" role="status">
+          <div className="social-collection-heading">
+            <strong>
+              Collection {result.success ? 'completed successfully' : 'completed with errors'}
+            </strong>
+            <small>Completed: {new Date(result.completedAt).toLocaleString()}</small>
+          </div>
+
+          <div className="social-collection-summary">
+            <div><span>Sources processed</span><strong>{result.processed}</strong></div>
+            <div><span>Successful</span><strong>{result.successful}</strong></div>
+            <div><span>No results</span><strong>{result.noResults}</strong></div>
+            <div><span>Failed</span><strong>{result.failed}</strong></div>
+            <div><span>Posts saved</span><strong>{result.collectedPosts}</strong></div>
+            <div><span>Daily calls</span><strong>{result.dailyCallsRecorded} / {result.dailyLimit}</strong></div>
+          </div>
+
+          <div className="social-source-results">
+            <h4>Source results</h4>
+            <div className="social-source-table-wrap">
+              <table className="social-source-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Source</th>
+                    <th scope="col">Platform</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Posts</th>
+                    <th scope="col">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.results.map((item, index) => (
+                    <tr key={`${item.source}-${item.platform}-${index}`}>
+                      <td data-label="Source">{item.source}</td>
+                      <td data-label="Platform">{item.platform}</td>
+                      <td data-label="Status">
+                        <span className={`social-status social-status-${item.status.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
+                          {item.status}
+                        </span>
+                      </td>
+                      <td data-label="Posts">{item.count}</td>
+                      <td data-label="Details">{item.error || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
     </section>
