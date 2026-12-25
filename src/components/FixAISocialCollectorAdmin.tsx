@@ -41,24 +41,79 @@ export function FixAISocialCollectorAdmin() {
         await supabase.auth.getSession();
 
       if (sessionError) throw sessionError;
-      if (!sessionData.session) {
+
+      const session = sessionData.session;
+      if (!session?.access_token) {
         throw new Error('Your admin session has expired. Please sign in again.');
       }
 
-      const { data, error: invokeError } =
-        await supabase.functions.invoke('fix-ai-social-collector', {
-          body: {},
-        });
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 
-      if (invokeError) throw invokeError;
-      if (!data) throw new Error('The collector returned an empty response.');
-      if (data.error && !data.results) {
-        throw new Error(data.error);
+      if (!supabaseUrl || !anonKey) {
+        throw new Error('Supabase connection configuration is missing.');
       }
 
-      setResult(data as CollectionResponse);
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 180000);
+
+      let response: Response;
+
+      try {
+        response = await fetch(
+          `${supabaseUrl.replace(/\/$/, '')}/functions/v1/fix-ai-social-collector`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: anonKey,
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({}),
+            signal: controller.signal,
+          },
+        );
+      } finally {
+        window.clearTimeout(timeout);
+      }
+
+      const responseText = await response.text();
+      let data: CollectionResponse & { error?: string; message?: string };
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        throw new Error(
+          `The collector returned an unreadable response (HTTP ${response.status}).`,
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message ||
+          `Social collection request failed (HTTP ${response.status}).`,
+        );
+      }
+
+      if (!data || !Array.isArray(data.results)) {
+        throw new Error('The collector returned an incomplete response.');
+      }
+
+      setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Social collection failed.');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError(
+          'The request exceeded three minutes. Check collection logs before retrying; the server may still have processed some sources.',
+        );
+      } else if (err instanceof TypeError) {
+        setError(
+          'Network request failed. Check your connection and the Edge Function status before retrying.',
+        );
+      } else {
+        setError(
+          err instanceof Error ? err.message : 'Social collection failed.',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -79,11 +134,24 @@ export function FixAISocialCollectorAdmin() {
         </button>
       </div>
 
-      {error && <div className="form-note"><span>{error}</span></div>}
+      {busy && (
+        <div className="form-note" role="status">
+          Collection is running. This can take up to three minutes. Please
+          keep this page open and do not start another collection.
+        </div>
+      )}
+
+      {error && (
+        <div className="form-note" role="alert">
+          <strong>Collection request:</strong> {error}
+        </div>
+      )}
 
       {result && (
-        <div className="form-note">
-          <strong>Collection {result.success ? 'completed' : 'completed with errors'}</strong>
+        <div className="form-note" role="status">
+          <strong>
+            Collection {result.success ? 'completed successfully' : 'completed with errors'}
+          </strong>
           <p>
             Sources processed: {result.processed} · Successful: {result.successful}
             {' '}· No results: {result.noResults} · Failed: {result.failed}
@@ -92,7 +160,7 @@ export function FixAISocialCollectorAdmin() {
             Posts saved: {result.collectedPosts} · Daily calls recorded:{' '}
             {result.dailyCallsRecorded}/{result.dailyLimit}
           </p>
-          {result.results?.map((item, index) => (
+          {result.results.map((item, index) => (
             <p key={`${item.source}-${index}`}>
               <strong>{item.source}</strong> ({item.platform}): {item.status}
               {' '}· {item.count} posts

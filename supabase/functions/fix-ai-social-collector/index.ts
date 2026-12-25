@@ -182,7 +182,7 @@ async function collect(source: Source): Promise<{ source: string; platform: Plat
       return { source: source.source_key, platform: source.platform, status: "provider_error", count: 0, error };
     }
     const posts = extractItems(result.output).map(item => normalizePost(source.platform, source, item)).filter((post): post is SocialPost => post !== null);
-    if (posts.length) await supabase("/rest/v1/fix_ai_social_posts", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(posts) });
+    if (posts.length) await supabase("/rest/v1/fix_ai_social_posts?on_conflict=platform,external_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(posts) });
     const status: CollectionStatus = posts.length ? "success" : "no_results";
     await writeLog({ source, endpoint, status, count: posts.length, runId, providerStatus });
     await touchSource(source);
