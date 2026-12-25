@@ -24,10 +24,10 @@ const POLL_INTERVAL_MS = 3000;
 const MAX_BODY_LENGTH = 6000;
 const ALLOWED_PLATFORMS = new Set<Platform>(["youtube", "tiktok", "reddit"]);
 
-function json(body: unknown, status = 200): Response {
+function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), { status, headers: {
     "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
+    "X-Content-Type-Options": "nosniff", ...extraHeaders,
   }});
 }
 function requiredEnv(name: string): string {
@@ -197,27 +197,124 @@ async function collect(source: Source): Promise<{ source: string; platform: Plat
 }
 
 Deno.serve(async (request: Request) => {
-  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!serviceKey || request.headers.get("Authorization") !== `Bearer ${serviceKey}`) return json({ error: "Unauthorized." }, 401);
+  const origin = request.headers.get("Origin") || "";
+  const allowedOrigins = new Set([
+    "https://fixit9ja.org",
+    "https://www.fixit9ja.org",
+    "https://localhost",
+    "http://localhost",
+    "http://localhost:5173",
+    "capacitor://localhost",
+  ]);
+
+  if (origin && !allowedOrigins.has(origin)) {
+    return json({ error: "Origin not allowed." }, 403);
+  }
+
+  const corsHeaders: Record<string, string> = origin ? {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  } : {};
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  const respond = (body: unknown, status = 200) => json(body, status, corsHeaders);
+
+  if (request.method !== "POST") {
+    return respond({ error: "Method not allowed." }, 405);
+  }
+
   try {
-    requiredEnv("SUPABASE_URL"); requiredEnv("FREEAPI_API_KEY");
+    requiredEnv("SUPABASE_URL");
+    const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = requiredEnv("SUPABASE_ANON_KEY");
+    requiredEnv("FREEAPI_API_KEY");
+
+    const authorization = request.headers.get("Authorization") || "";
+    const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+    const userToken = tokenMatch?.[1]?.trim();
+
+    if (!userToken) return respond({ error: "Authentication required." }, 401);
+
+    const base = requiredEnv("SUPABASE_URL").replace(/\/$/, "");
+    const authResponse = await fetch(`${base}/auth/v1/user`, {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${userToken}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!authResponse.ok) {
+      return respond({ error: "Your session is invalid or has expired." }, 401);
+    }
+
+    const authUser = obj(await authResponse.json().catch(() => ({})));
+    const userId = str(authUser.id);
+
+    if (!userId) return respond({ error: "Unable to verify your account." }, 401);
+
+    const profileResult = await supabase(
+      `/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role&limit=1`
+    );
+    const profiles = Array.isArray(profileResult.data) ? profileResult.data : [];
+    const profile = obj(profiles[0]);
+
+    if (str(profile.role) !== "admin") {
+      return respond({ error: "Administrator access required." }, 403);
+    }
+
     const used = await dailyUsage();
-    if (used >= MAX_DAILY_CALLS) return json({ success: false, message: "Daily social API safety limit reached.", dailyCallsRecorded: used, dailyLimit: MAX_DAILY_CALLS }, 429);
+
+    if (used >= MAX_DAILY_CALLS) {
+      return respond({
+        success: false,
+        message: "Daily social API safety limit reached.",
+        dailyCallsRecorded: used,
+        dailyLimit: MAX_DAILY_CALLS,
+      }, 429);
+    }
+
     const sources = await loadSources();
     const results: Awaited<ReturnType<typeof collect>>[] = [];
+
     for (const source of sources) {
       if (await dailyUsage() >= MAX_DAILY_CALLS) break;
       results.push(await collect(source));
     }
+
     const successful = results.filter(x => x.status === "success").length;
     const noResults = results.filter(x => x.status === "no_results").length;
-    const failed = results.filter(x => x.status === "provider_error" || x.status === "request_error").length;
-    return json({ success: failed === 0, processed: results.length, successful, noResults, failed,
-      collectedPosts: results.reduce((sum, x) => sum + x.count, 0), dailyCallsRecorded: await dailyUsage(), dailyLimit: MAX_DAILY_CALLS,
-      results, completedAt: new Date().toISOString() });
+    const failed = results.filter(
+      x => x.status === "provider_error" || x.status === "request_error"
+    ).length;
+
+    return respond({
+      success: failed === 0,
+      processed: results.length,
+      successful,
+      noResults,
+      failed,
+      collectedPosts: results.reduce((sum, x) => sum + x.count, 0),
+      dailyCallsRecorded: await dailyUsage(),
+      dailyLimit: MAX_DAILY_CALLS,
+      results,
+      completedAt: new Date().toISOString(),
+    });
   } catch (error) {
-    console.error("Fix AI social collector failed:", error instanceof Error ? error.message : "Unknown error");
-    return json({ success: false, error: "Social collection could not be completed." }, 500);
+    console.error(
+      "Fix AI social collector failed:",
+      error instanceof Error ? error.message : "Unknown error"
+    );
+    return respond({
+      success: false,
+      error: "Social collection could not be completed.",
+    }, 500);
   }
 });
