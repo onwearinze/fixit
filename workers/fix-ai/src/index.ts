@@ -1258,6 +1258,8 @@ export default {
           : []
         : sanitizeEphemeralHistory(body.history);
 
+      const contextualMessage = resolveFollowUp(message, history);
+
       const publicKnowledge = await loadPublicKnowledge(env);
 
       // Semantic retrieval supplements the authoritative live source.
@@ -1268,7 +1270,7 @@ export default {
         semanticKnowledge = await searchSemanticKnowledge(
           env,
           authorization,
-          resolveFollowUp(message, history),
+          contextualMessage,
         );
       } catch (error) {
         console.error(
@@ -1284,7 +1286,7 @@ export default {
         manualTwoKnowledge = await searchManualTwoKnowledge(
           env,
           authorization,
-          resolveFollowUp(message, history),
+          contextualMessage,
         );
       } catch (error) {
         console.error(
@@ -1297,14 +1299,14 @@ export default {
       // questions. If it is unavailable, the existing live report query
       // remains enabled below as a fallback.
       const structuredReportQuery =
-        /\b(report|reports|reported issue|reported need)\b/i.test(message);
+        /\b(report|reports|reported issue|reported need)\b/i.test(contextualMessage);
 
       let structuredReportKnowledge: KnowledgeEntry[] = [];
       if (structuredReportQuery) {
         try {
           structuredReportKnowledge = await searchManualTwoReports(
             env,
-            resolveFollowUp(message, history),
+            contextualMessage,
           );
         } catch (error) {
           console.error(
@@ -1314,7 +1316,51 @@ export default {
         }
       }
 
-      const newsKnowledge = asksForNigerianNews(message)
+      const asksForStructuredReportCount =
+        /\b(how many|number of|total number|count of|count)\b/i.test(contextualMessage) &&
+        /\b(report|reports|reported issue|reported need)\b/i.test(contextualMessage);
+
+      const structuredReportText = structuredReportKnowledge[0]?.text || "";
+      const structuredReportCountMatch = structuredReportText.match(
+        /^Exact matching public report count.*:\s*(\d+)\.$|^Exact public report total in the current snapshot:\s*(\d+)\.$/im
+      );
+
+      if (asksForStructuredReportCount && structuredReportCountMatch) {
+        const exactCount = Number(
+          structuredReportCountMatch[1] ?? structuredReportCountMatch[2]
+        );
+        const locationLine =
+          structuredReportText.match(/^Location filter:.*$/im)?.[0] || "";
+        const reportDetails = structuredReportText
+          .split("\n\n")
+          .slice(4)
+          .filter(Boolean)
+          .join("\n\n");
+
+        const reply = [
+          `I checked the current Manual 2 snapshot. It contains ${exactCount} matching public report${exactCount === 1 ? "" : "s"}.`,
+          locationLine,
+          exactCount > 0
+            ? "Matching reports:"
+            : "No matching reports are present in this snapshot.",
+          reportDetails,
+        ].filter(Boolean).join("\n\n");
+
+        return json({
+          reply,
+          intent: "public-report-count",
+          evidence: [{
+            id: "manual-two-structured-public-reports",
+            title: "Manual 2 structured public report records",
+            score: 1,
+          }],
+          confidence: 1,
+          needsClarification: false,
+          liveDataStatus: "not_requested",
+        }, 200, headers);
+      }
+
+      const newsKnowledge = asksForNigerianNews(contextualMessage)
         ? await loadNigerianNews(env)
         : [];
 
@@ -1324,13 +1370,13 @@ export default {
 
       const liveData = await loadLiveContext(
         env,
-        message,
+        contextualMessage,
         structuredReportKnowledge.length > 0,
       );
 
       if (
         liveData.status === "unavailable" &&
-        asksForLivePublicData(message)
+        asksForLivePublicData(contextualMessage)
       ) {
         return json({
           reply: "I couldn't verify the current public FixIt records because the live data source is temporarily unavailable. I won't guess about current reports, projects or polls. Please try again shortly.",

@@ -146,7 +146,7 @@ function classify(message: string): string {
 
 export function resolveFollowUp(message: string, history: ChatTurn[]): string {
   const q = normalize(message);
-  const isFollowUp = /^(and|also|what about|how about|then|why|where|when|that|it|those|these|can you expand|tell me more)\b/.test(q);
+  const isFollowUp = /^(and|also|what about|how about|then|why|where|when|that|it|those|these|can you expand|tell me more|no|incorrect|not correct|check again|try again|look again|recheck)\b/.test(q);
 
   if (!isFollowUp) return message;
 
