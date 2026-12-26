@@ -737,7 +737,7 @@ function extractManualTwoReportLocation(message: string): {
   // A bare place following "in", "for", "within", or "around"
   // is treated as an LGA, matching the existing Abakaliki query use.
   const place = text.match(
-    /\b(?:in|for|within|around)\s+(?:the\s+)?([a-z][a-z\s'-]{1,50}?)(?=\s+(?:lga|state|community|ward|village)\b|[?.!,;:]|$)/i
+    /\b(?:in|for|within|around)\s+(?:the\s+)?([a-z][a-z\s'-]{1,50}?)(?=\s+and\s+(?:list|show|give|display|explain|tell|provide|count)\b|\s+(?:lga|state|community|ward|village)\b|[?.!,;:]|$)/i
   );
 
   if (place) {
