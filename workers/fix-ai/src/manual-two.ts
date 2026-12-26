@@ -685,6 +685,81 @@ export async function searchManualTwoKnowledge(
 }
 
 
+function extractManualTwoReportLocation(message: string): {
+  filter_state: string;
+  filter_lga: string;
+  filter_community: string;
+} {
+  const text = message.trim();
+
+  const normalize = (value: string) =>
+    value.replace(/[?.!,;:]+$/g, "").replace(/\s+/g, " ").trim();
+
+  // Explicit community, village or ward references take precedence.
+  const community = text.match(
+    /\b(?:in|for|within|at)\s+(?:the\s+)?([a-z][a-z\s'-]{1,50}?)\s+(?:community|village|ward)\b/i
+  );
+
+  if (community) {
+    return {
+      filter_state: "",
+      filter_lga: "",
+      filter_community: normalize(community[1]),
+    };
+  }
+
+  // Explicit LGA references.
+  const lga = text.match(
+    /\b([a-z][a-z\s'-]{1,50}?)\s+LGA\b/i
+  );
+
+  if (lga) {
+    return {
+      filter_state: "",
+      filter_lga: normalize(lga[1]),
+      filter_community: "",
+    };
+  }
+
+  // Explicit state references.
+  const state = text.match(
+    /\b(?:in|for|within)\s+(?:the\s+)?([a-z][a-z\s'-]{1,50}?)\s+state\b/i
+  );
+
+  if (state) {
+    return {
+      filter_state: normalize(state[1]),
+      filter_lga: "",
+      filter_community: "",
+    };
+  }
+
+  // A bare place following "in", "for", "within", or "around"
+  // is treated as an LGA, matching the existing Abakaliki query use.
+  const place = text.match(
+    /\b(?:in|for|within|around)\s+(?:the\s+)?([a-z][a-z\s'-]{1,50}?)(?=\s+(?:lga|state|community|ward|village)\b|[?.!,;:]|$)/i
+  );
+
+  if (place) {
+    const name = normalize(place[1]);
+
+    // Avoid interpreting generic question words as locations.
+    if (!/^(?:the|number|total|how many|all|any|each)$/i.test(name)) {
+      return {
+        filter_state: "",
+        filter_lga: name,
+        filter_community: "",
+      };
+    }
+  }
+
+  return {
+    filter_state: "",
+    filter_lga: "",
+    filter_community: "",
+  };
+}
+
 export async function searchManualTwoReports(
   env: Env,
   message: string,
@@ -705,9 +780,7 @@ export async function searchManualTwoReports(
       },
       body: JSON.stringify({
         search_text: "",
-        filter_state: "",
-        filter_lga: "",
-        filter_community: "",
+        ...extractManualTwoReportLocation(message),
         filter_category: "",
         filter_status: "",
         filter_urgency: "",
@@ -738,19 +811,35 @@ export async function searchManualTwoReports(
   };
 
   const rows = Array.isArray(result.records) ? result.records : [];
-  if (!rows.length) return [];
+
+  const location = extractManualTwoReportLocation(message);
+  const hasLocationFilter = Boolean(
+    location.filter_state || location.filter_lga || location.filter_community
+  );
+
   const terms = message.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
-  const relevant = rows.filter(row => {
+  const relevant = (hasLocationFilter ? rows : rows.filter(row => {
     const content =
       `${row.title || ""} ${row.searchable_text || ""}`.toLowerCase();
     return !terms.length || terms.some(term => content.includes(term));
-  }).slice(0, 12);
+  })).slice(0, 12);
+
+  const locationDescription = location.filter_community
+    ? `Community: ${location.filter_community}`
+    : location.filter_lga
+      ? `LGA: ${location.filter_lga}`
+      : location.filter_state
+        ? `State: ${location.filter_state}`
+        : "All locations";
 
   return [{
     id: "manual-two-structured-public-reports",
     title: "Manual 2 structured public report records",
     text: [
-      `Exact public report total in the current snapshot: ${Number(result.total || 0)}.`,
+      hasLocationFilter
+        ? `Exact matching public report count for ${locationDescription}: ${Number(result.total || 0)}.`
+        : `Exact public report total in the current snapshot: ${Number(result.total || 0)}.`,
+      `Location filter: ${locationDescription}.`,
       `Snapshot completed: ${result.snapshot_completed_at || "unknown"}.`,
       `Structured records returned: ${rows.length}.`,
       ...relevant.map(row => {
