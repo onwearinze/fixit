@@ -1260,6 +1260,58 @@ export default {
 
       const contextualMessage = resolveFollowUp(message, history);
 
+      // Fast path: exact report counts come directly from Manual 2.
+      const fastReportCountQuery =
+        /\b(how many|number of|total number|count of|count)\b/i.test(contextualMessage) &&
+        /\b(report|reports|reported issue|reported need)\b/i.test(contextualMessage);
+
+      if (fastReportCountQuery) {
+        try {
+          const fastReportKnowledge = await searchManualTwoReports(
+            env,
+            contextualMessage,
+          );
+          const fastReportText = fastReportKnowledge[0]?.text || "";
+          const fastCountMatch = fastReportText.match(
+            /^Exact matching public report count.*:\s*(\d+)\.$|^Exact public report total in the current snapshot:\s*(\d+)\.$/im
+          );
+
+          if (fastCountMatch) {
+            const count = Number(fastCountMatch[1] ?? fastCountMatch[2]);
+            const locationLine =
+              fastReportText.match(/^Location filter:.*$/im)?.[0] || "";
+            const details = fastReportText
+              .split("\n\n")
+              .slice(4)
+              .filter(Boolean)
+              .join("\n\n");
+
+            return json({
+              reply: [
+                `The current Manual 2 snapshot contains ${count} matching public report${count === 1 ? "" : "s"}.`,
+                locationLine,
+                count > 0 ? "Matching reports:" : "No matching reports are present in this snapshot.",
+                details,
+              ].filter(Boolean).join("\n\n"),
+              intent: "public-report-count",
+              evidence: [{
+                id: "manual-two-structured-public-reports",
+                title: "Manual 2 structured public report records",
+                score: 1,
+              }],
+              confidence: 1,
+              needsClarification: false,
+              liveDataStatus: "not_requested",
+            }, 200, headers);
+          }
+        } catch (error) {
+          console.error(
+            "Fast structured report-count retrieval failed:",
+            error instanceof Error ? error.message : "unknown error",
+          );
+        }
+      }
+
       const publicKnowledge = await loadPublicKnowledge(env);
 
       // Semantic retrieval supplements the authoritative live source.

@@ -844,14 +844,25 @@ export async function searchManualTwoReports(
       `Structured records returned: ${rows.length}.`,
       ...relevant.map(row => {
         const data = row.record_data || {};
+        const title = String(row.title || "Public report").trim();
+        const searchableLines = String(row.searchable_text || "")
+          .split("\n")
+          .filter(line => {
+            const value = line.trim();
+            if (!value || value.toLowerCase() == title.toLowerCase()) {
+              return false;
+            }
+            return !/^(state|lga|community|category|status|urgency|created_at|updated_at|people_affected|suggested_solution|verification_score|support_count|challenge_count|priority_score):/i.test(value);
+          });
+
         return [
-          row.title || "Public report",
-          row.searchable_text || "",
+          title,
+          searchableLines.join("\n"),
           `Location: ${[data.community, data.lga, data.state].filter(Boolean).join(", ")}`,
           `Category: ${String(data.category || "Not stated")}`,
           `Status: ${String(data.status || "Not stated")}`,
           `Urgency: ${String(data.urgency || "Not stated")}`,
-        ].join("\n");
+        ].filter(Boolean).join("\n");
       }),
     ].join("\n\n"),
     topics: ["reports", "public reports", "community issues", "Manual 2"],
