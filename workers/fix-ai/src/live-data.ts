@@ -96,6 +96,58 @@ function matchesTerms(row: Row, terms: string[]): boolean {
   return terms.some(term => text.includes(term));
 }
 
+function asksForReportCount(message: string): boolean {
+  const q = normal(message);
+
+  const mentionsReports =
+    /\b(report|reports|reported issues|community reports)\b/.test(q);
+
+  const asksForCount =
+    /\b(how many|number of|total number|count of|count|quantity of)\b/.test(q);
+
+  return mentionsReports && asksForCount;
+}
+
+async function readExactReportCount(env: Env): Promise<number> {
+  const url = new URL(
+    `${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/needs_with_metrics`,
+  );
+
+  url.searchParams.set("select", "id");
+  url.searchParams.set("limit", "1");
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      apikey: env.SUPABASE_ANON_KEY,
+      Accept: "application/json",
+      Prefer: "count=exact",
+      Range: "0-0",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Exact public report count query failed (${response.status}).`,
+    );
+  }
+
+  const contentRange = response.headers.get("Content-Range") || "";
+  const match = contentRange.match(/\/(\d+)$/);
+
+  if (!match) {
+    throw new Error("Supabase did not return an exact report count.");
+  }
+
+  const count = Number(match[1]);
+
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new Error("Supabase returned an invalid report count.");
+  }
+
+  return count;
+}
+
 async function readRows(
   env: Env,
   table: string,
@@ -169,6 +221,18 @@ async function loadReports(
   message: string,
   location: string,
 ): Promise<string> {
+  if (asksForReportCount(message)) {
+    const count = await readExactReportCount(env);
+
+    return [
+      "EXACT PUBLIC REPORT COUNT",
+      `Total public FixIt reports: ${count}`,
+      "This is the exact count returned by the needs_with_metrics database view at retrieval time, subject to the public-access policies applied by Supabase.",
+      `Retrieved at: ${new Date().toISOString()}`,
+      "Counting method: database exact count. No report-title keyword matching or 100-row display limit was used.",
+    ].join("\n");
+  }
+
   const rows = await readRows(env, "needs_with_metrics", {
     select: "id,title,description,category,state,lga,community,people_affected,urgency,suggested_solution,status,verification_score,verified_at,created_at,updated_at,support_count,challenge_count,priority_score",
     order: "created_at.desc",

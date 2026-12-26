@@ -1313,14 +1313,25 @@ export default {
         }, 200, headers);
       }
 
+      const isExactReportCount =
+        liveData.status === "available" &&
+        Boolean(liveData.text?.includes("EXACT PUBLIC REPORT COUNT"));
+
       const liveKnowledge: KnowledgeEntry[] =
         liveData.status === "available" && liveData.text
           ? [{
-              id: "live-fixit-public-data",
-              title: "Current public FixIt reports, projects and polls",
+              id: isExactReportCount
+                ? "live-fixit-exact-report-count"
+                : "live-fixit-public-data",
+              title: isExactReportCount
+                ? "Exact current public FixIt report count"
+                : "Current public FixIt reports, projects and polls",
               text: liveData.text,
               topics: ["reports", "impact", "projects", "polls", "voting", "live public data"],
-              keywords: [...new Set((message.toLowerCase().match(/[a-z0-9]{3,}/g) || []))],
+              keywords: isExactReportCount
+                ? ["report", "reports", "count", "number", "total", "FixIt"]
+                : [...new Set((message.toLowerCase().match(/[a-z0-9]{3,}/g) || []))],
+              ...(isExactReportCount ? { semanticScore: 1 } : {}),
             }]
           : [];
 
