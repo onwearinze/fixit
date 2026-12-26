@@ -667,3 +667,12 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
  .theme-dark .social-source-table td[data-label="Source"]{color:#e8f1eb}
  .theme-dark .social-source-table td::before{color:#a4b4a9}
 }
+
+
+/* Optional, non-blocking tour invitation */
+.tour-prompt{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;background:#fff;border:1px solid #dce7dc;border-radius:12px;box-shadow:0 8px 28px rgba(12,38,24,.14);color:#244a31;font-size:11px;font-weight:700}
+.tour-prompt>button:not(.tour-prompt-close){border:0;border-radius:7px;background:#123b2e;color:#fff;padding:8px 11px;font-size:10px;font-weight:800;cursor:pointer}
+.tour-prompt-close{display:grid;place-items:center;width:25px;height:25px;border:0;border-radius:6px;background:#f1f5f0;color:#718078;padding:0;cursor:pointer}
+.theme-dark .tour-prompt{background:#18251e;border-color:#34483d;color:#e8f1eb}
+.theme-dark .tour-prompt-close{background:#26382d;color:#c5d9cb}
+@media(max-width:600px){.tour-prompt{right:10px;bottom:10px;padding:8px 9px 8px 12px;gap:8px}}
