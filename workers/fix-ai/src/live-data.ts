@@ -412,8 +412,11 @@ async function loadPolls(
 export async function loadLiveContext(
   env: Env,
   message: string,
+  skipReports = false,
 ): Promise<LiveDataResult> {
-  const topics = topicsFor(message);
+  const topics = topicsFor(message).filter(
+    topic => !(skipReports && topic === "reports")
+  );
   if (!topics.length) return { status: "not_requested" };
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {

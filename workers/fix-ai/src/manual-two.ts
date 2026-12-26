@@ -142,6 +142,13 @@ function entriesFrom(
 async function collect(env: Env, runId: string): Promise<{
   entries: Entry[];
   counts: Record<string, number>;
+  records: Array<{
+    source_type: string;
+    source_id: string;
+    title: string;
+    searchable_text: string;
+    record_data: Record<string, unknown>;
+  }>;
 }> {
   const [reports, projects, updates, polls, site, videos] = await Promise.all([
     readPublic(env, runId, "needs_with_metrics", {
@@ -279,6 +286,47 @@ async function collect(env: Env, runId: string): Promise<{
     ...pollEntries, ...siteEntries, ...videoEntries,
   ];
 
+  // Structured public-report records make location and status queries
+  // independent of vector similarity and the 1,800-character chunk limit.
+  const records = reports.flatMap((row, i) => {
+    const id = String(row.id ?? "");
+    if (!id) return [];
+
+    const title = field(row, "title", 240) || `Public report ${i + 1}`;
+    const recordData = {
+      state: field(row, "state", 120),
+      lga: field(row, "lga", 160),
+      community: field(row, "community", 160),
+      category: field(row, "category", 120),
+      status: field(row, "status", 80),
+      urgency: field(row, "urgency", 80),
+      created_at: field(row, "created_at", 80),
+      updated_at: field(row, "updated_at", 80),
+      people_affected: field(row, "people_affected", 80),
+      suggested_solution: field(row, "suggested_solution", 1200),
+      verification_score: field(row, "verification_score", 40),
+      support_count: field(row, "support_count", 40),
+      challenge_count: field(row, "challenge_count", 40),
+      priority_score: field(row, "priority_score", 40),
+    };
+
+    const searchableText = [
+      title,
+      field(row, "description", 2500),
+      ...Object.entries(recordData).map(
+        ([key, value]) => `${key}: ${String(value)}`
+      ),
+    ].filter(Boolean).join("\n");
+
+    return [{
+      source_type: "public-report",
+      source_id: `report:${id}`,
+      title,
+      searchable_text: searchableText,
+      record_data: recordData,
+    }];
+  });
+
   console.info("Manual 2 collection completed:", JSON.stringify({
     runId,
     totalEntries: entries.length,
@@ -295,6 +343,7 @@ async function collect(env: Env, runId: string): Promise<{
 
   return {
     entries,
+    records,
     counts: {
       reports: reportEntries.length,
       impact_projects: projectEntries.length,
@@ -378,7 +427,7 @@ export async function refreshManualTwo(env: Env): Promise<number> {
     startedAt,
   }));
 
-  const { entries, counts } = await collect(env, runId);
+  const { entries, counts, records } = await collect(env, runId);
 
   console.info("Manual 2 entries ready for chunking:", JSON.stringify({
     runId,
@@ -511,7 +560,7 @@ export async function refreshManualTwo(env: Env): Promise<number> {
   }));
 
   const response = await fetch(
-    `${base(env)}/rest/v1/rpc/replace_fix_ai_manual_two_snapshot`,
+    `${base(env)}/rest/v1/rpc/replace_fix_ai_manual_two_snapshot_v2`,
     {
       method: "POST",
       headers: {
@@ -522,6 +571,7 @@ export async function refreshManualTwo(env: Env): Promise<number> {
       },
       body: JSON.stringify({
         chunks: payload,
+        records,
         source_counts: counts,
         snapshot_started_at: startedAt,
       }),
@@ -632,4 +682,91 @@ export async function searchManualTwoKnowledge(
       keywords: [],
       semanticScore: Number(r.similarity),
     }));
+}
+
+
+export async function searchManualTwoReports(
+  env: Env,
+  message: string,
+): Promise<KnowledgeEntry[]> {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Manual 2 service role is not configured.");
+  }
+
+  const response = await fetch(
+    `${base(env)}/rest/v1/rpc/search_fix_ai_manual_two_reports`,
+    {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        search_text: "",
+        filter_state: "",
+        filter_lga: "",
+        filter_community: "",
+        filter_category: "",
+        filter_status: "",
+        filter_urgency: "",
+        date_from: null,
+        date_to: null,
+        result_limit: 50,
+        result_offset: 0,
+      }),
+      signal: AbortSignal.timeout(15000),
+    },
+  );
+
+  if (!response.ok) {
+    const detail = diagnosticBody(await response.text());
+    throw new Error(
+      `Manual 2 report search failed (${response.status}): ${detail}`
+    );
+  }
+
+  const result = await response.json() as {
+    total?: number;
+    records?: Array<{
+      title?: string;
+      searchable_text?: string;
+      record_data?: Record<string, unknown>;
+    }>;
+    snapshot_completed_at?: string;
+  };
+
+  const rows = Array.isArray(result.records) ? result.records : [];
+  if (!rows.length) return [];
+  const terms = message.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  const relevant = rows.filter(row => {
+    const content =
+      `${row.title || ""} ${row.searchable_text || ""}`.toLowerCase();
+    return !terms.length || terms.some(term => content.includes(term));
+  }).slice(0, 12);
+
+  return [{
+    id: "manual-two-structured-public-reports",
+    title: "Manual 2 structured public report records",
+    text: [
+      `Exact public report total in the current snapshot: ${Number(result.total || 0)}.`,
+      `Snapshot completed: ${result.snapshot_completed_at || "unknown"}.`,
+      `Structured records returned: ${rows.length}.`,
+      ...relevant.map(row => {
+        const data = row.record_data || {};
+        return [
+          row.title || "Public report",
+          row.searchable_text || "",
+          `Location: ${[data.community, data.lga, data.state].filter(Boolean).join(", ")}`,
+          `Category: ${String(data.category || "Not stated")}`,
+          `Status: ${String(data.status || "Not stated")}`,
+          `Urgency: ${String(data.urgency || "Not stated")}`,
+        ].join("\n");
+      }),
+    ].join("\n\n"),
+    topics: ["reports", "public reports", "community issues", "Manual 2"],
+    keywords: ["report", "reports", "count", "total", "community", "issue", "location"],
+    semanticScore: 1,
+  }];
 }

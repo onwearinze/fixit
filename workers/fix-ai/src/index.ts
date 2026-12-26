@@ -1,7 +1,11 @@
 import { answerFixIt, resolveFollowUp, type ChatTurn, type KnowledgeEntry } from "./engine";
 import { loadLiveContext } from "./live-data";
 import { reindexKnowledge, searchSemanticKnowledge } from "./semantic";
-import { refreshManualTwo, searchManualTwoKnowledge } from "./manual-two";
+import {
+  refreshManualTwo,
+  searchManualTwoKnowledge,
+  searchManualTwoReports,
+} from "./manual-two";
 import { loadSocialKnowledge } from "./social-data";
 
 interface Env {
@@ -1289,6 +1293,27 @@ export default {
         );
       }
 
+      // Prefer Manual 2's structured daily report snapshot for report
+      // questions. If it is unavailable, the existing live report query
+      // remains enabled below as a fallback.
+      const structuredReportQuery =
+        /\b(report|reports|reported issue|reported need)\b/i.test(message);
+
+      let structuredReportKnowledge: KnowledgeEntry[] = [];
+      if (structuredReportQuery) {
+        try {
+          structuredReportKnowledge = await searchManualTwoReports(
+            env,
+            resolveFollowUp(message, history),
+          );
+        } catch (error) {
+          console.error(
+            "Manual 2 structured report retrieval unavailable; retaining live fallback:",
+            error instanceof Error ? error.message : "unknown error",
+          );
+        }
+      }
+
       const newsKnowledge = asksForNigerianNews(message)
         ? await loadNigerianNews(env)
         : [];
@@ -1297,7 +1322,11 @@ export default {
       // It never enters the authoritative semantic knowledge index.
       const socialKnowledge = await loadSocialKnowledge(env, message);
 
-      const liveData = await loadLiveContext(env, message);
+      const liveData = await loadLiveContext(
+        env,
+        message,
+        structuredReportKnowledge.length > 0,
+      );
 
       if (
         liveData.status === "unavailable" &&
@@ -1335,7 +1364,15 @@ export default {
             }]
           : [];
 
-      const knowledge = [...manualTwoKnowledge, ...semanticKnowledge, ...publicKnowledge, ...liveKnowledge, ...newsKnowledge, ...socialKnowledge];
+      const knowledge = [
+        ...structuredReportKnowledge,
+        ...manualTwoKnowledge,
+        ...semanticKnowledge,
+        ...publicKnowledge,
+        ...liveKnowledge,
+        ...newsKnowledge,
+        ...socialKnowledge,
+      ];
 
       const socialPlatformCounts = socialKnowledge.reduce<Record<string, number>>((counts, entry) => {
         const match = entry.id.match(/^social-([^-]+)-/);
