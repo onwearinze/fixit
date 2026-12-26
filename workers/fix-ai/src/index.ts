@@ -316,8 +316,7 @@ async function loadPublicKnowledge(env: Env): Promise<KnowledgeEntry[]> {
 }
 
 function asksForNigerianNews(message: string): boolean {
-  return /\b(news|headlines?|breaking news|current affairs|latest stories|latest news|today.s news|Nigerian politics|today|tonight|currently|latest|recent|breaking|this week|this month|right now|2026|2027|what happened|president|presidency|tinubu|shettima|governor|senator|minister|election|politics)\b/i
-    .test(message);
+  return /\b(?:news|headlines?|breaking|current affairs|latest|recent|today|tonight|currently|this week|this month|right now|what happened|what is happening|happening|updates|reports?|public reaction|trending|Nigeria|Nigerian|Naija|Tinubu|Shettima|president|presidency|governor|senator|minister|ministry|government|national assembly|state assembly|election|politics|political|policy|legislation|bill|court|judgment|judgement|supreme court|protest|strike|security|insecurity|kidnapping|banditry|terrorism|violence|crime|police|military|economy|inflation|cost of living|prices|fuel|petrol|diesel|naira|exchange rate|business|trade|tax|budget|revenue|employment|jobs|education|school|university|admission|health|hospital|electricity|power supply|blackout|outage|water|road|highway|bridge|transport|rail|airport|flood|weather|disaster|environment|community|infrastructure|public service|local government|federal government|state government|accountability|corruption|development|public project)\b/i.test(message);
 }
 
 function xmlField(block: string, name: string): string {
@@ -404,26 +403,31 @@ async function loadNigerianNews(env: Env): Promise<KnowledgeEntry[]> {
           const published =
             xmlField(block, "pubDate") ||
             xmlField(block, "published") ||
-            xmlField(block, "updated");
+            xmlField(block, "updated") ||
+            xmlField(block, "date");
 
-          if (!title || !/^https?:\/\//i.test(link) || !published) continue;
+          if (!title || !/^https?:\/\//i.test(link)) continue;
 
-          const publishedTime = Date.parse(published);
+          const publishedTime = published ? Date.parse(published) : Number.NaN;
+          const hasValidDate = Number.isFinite(publishedTime);
 
-          // Do not present undated or stale articles as current news.
+          // Exclude stale or implausibly future-dated articles. Undated
+          // feed items may be retained, but are explicitly marked unverified.
           if (
-            !Number.isFinite(publishedTime) ||
-            publishedTime < cutoff ||
-            publishedTime > Date.now() + 24 * 60 * 60 * 1000
+            (hasValidDate && publishedTime < cutoff) ||
+            (hasValidDate && publishedTime > Date.now() + 24 * 60 * 60 * 1000)
           ) {
             continue;
           }
+
+          // Limit undated entries because their recency cannot be established.
+          if (!hasValidDate && stories.filter(item => item.includes("Publication date unavailable")).length >= 3) continue;
 
           stories.push(
             `Headline: ${title}\n` +
             `Publisher: ${feed.publisher}\n` +
             `Category: ${feed.category || "Nigerian news"}\n` +
-            `Published: ${new Date(publishedTime).toISOString()}\n` +
+            `Published: ${hasValidDate ? new Date(publishedTime).toISOString() : "Publication date unavailable; recency cannot be verified"}\n` +
             `Summary: ${description.slice(0, 1200)}\n` +
             `Article: ${link}`,
           );
@@ -437,10 +441,11 @@ async function loadNigerianNews(env: Env): Promise<KnowledgeEntry[]> {
           text: stories.join("\n\n"),
           topics: ["Nigerian news", "current affairs", "RSS"],
           keywords: [
-            "Nigeria",
-            "news",
-            "headlines",
-            "current affairs",
+            "Nigeria", "Nigerian", "Naija", "news", "headline", "breaking news",
+            "current affairs", "latest report", "public affairs", "government",
+            "politics", "president", "governor", "minister", "election",
+            "policy", "security", "economy", "inflation", "infrastructure",
+            "public service", "community", "development",
             String(feed.publisher).toLowerCase(),
             String(feed.category || "").toLowerCase(),
           ],
@@ -1320,6 +1325,24 @@ export default {
           : [];
 
       const knowledge = [...manualTwoKnowledge, ...semanticKnowledge, ...publicKnowledge, ...liveKnowledge, ...newsKnowledge, ...socialKnowledge];
+
+      const socialPlatformCounts = socialKnowledge.reduce<Record<string, number>>((counts, entry) => {
+        const match = entry.id.match(/^social-([^-]+)-/);
+        const platform = match?.[1] || "other";
+        counts[platform] = (counts[platform] || 0) + 1;
+        return counts;
+      }, {});
+
+      console.info("Fix AI retrieval summary:", JSON.stringify({
+        manualTwo: manualTwoKnowledge.length,
+        semantic: semanticKnowledge.length,
+        publishedAndManual: publicKnowledge.length,
+        livePublicData: liveKnowledge.length,
+        rssFeedsWithResults: newsKnowledge.length,
+        socialPostsSelected: socialKnowledge.length,
+        socialPlatformCounts,
+        totalEntries: knowledge.length,
+      }));
 
       const result = answerFixIt({
         message,

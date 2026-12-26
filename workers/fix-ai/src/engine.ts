@@ -122,7 +122,7 @@ function isFixItQuestion(message: string): boolean {
 }
 
 function asksForCurrentInformation(message: string): boolean {
-  return /\b(today|tonight|currently|latest|recent|breaking|this week|this month|right now|2026|2027|news|headlines|what happened|current affairs|Nigerian politics|Tinubu|Shettima)\b/i.test(message);
+  return /\b(?:today|tonight|currently|current|latest|recent|breaking|this week|this month|right now|news|headlines?|current affairs|public reaction|what happened|what is happening|what's happening|people saying|public opinion|trending|viral|social media|Nigeria|Nigerian|Naija|Tinubu|Shettima|president|presidency|governor|senator|minister|ministry|government|assembly|election|politics|policy|legislation|protest|strike|security|insecurity|kidnapping|bandit|banditry|terrorism|violence|crime|court|judgment|judgement|economy|inflation|prices|cost of living|fuel|petrol|diesel|naira|exchange rate|business|trade|tax|budget|revenue|employment|jobs|education|school|university|admission|health|hospital|epidemic|electricity|power supply|blackout|outage|water|road|highway|bridge|transport|rail|airport|flood|weather|disaster|environment|community|infrastructure|public service|local government|state government|federal government|accountability|corruption|development|project)\b/i.test(message);
 }
 
 function classify(message: string): string {
@@ -204,7 +204,7 @@ export function answerFixIt(input: EngineInput): EngineResult {
 
   const contextual = resolveFollowUp(message, history);
   const intent = classify(contextual);
-  const corpus = (Array.isArray(input.publicKnowledge) ? input.publicKnowledge : []).slice(0, 200);
+  const corpus = Array.isArray(input.publicKnowledge) ? input.publicKnowledge : [];
 
   const ranked: Ranked[] = corpus
     .map(entry => ({ entry, score: scoreEntry(contextual, entry) }))
@@ -228,7 +228,9 @@ export function answerFixIt(input: EngineInput): EngineResult {
     .filter(item => item.entry.semanticScore === undefined)
     .sort((a, b) => b.score - a.score);
 
-  const orderedRanked = [...semanticRanked, ...lexicalRanked];
+  const orderedRanked = intent === "current-affairs"
+    ? [...lexicalRanked, ...semanticRanked]
+    : [...semanticRanked, ...lexicalRanked];
 
   // Procedural FixIt instructions must come from the authoritative manual.
   const procedureEvidence = intent === "procedure"
@@ -243,7 +245,39 @@ export function answerFixIt(input: EngineInput): EngineResult {
       )
     : orderedRanked;
 
-  const useful = procedureEvidence.slice(0, 5);
+  let useful: Ranked[];
+
+  if (intent === "current-affairs") {
+    const selected: Ranked[] = [];
+    const add = (item: Ranked | undefined) => {
+      if (item && !selected.some(existing => existing.entry.id === item.entry.id)) {
+        selected.push(item);
+      }
+    };
+
+    // Reserve evidence slots for relevant reporting and public discussion.
+    add(procedureEvidence.find(item =>
+      /^(rss|news)-/i.test(item.entry.id) ||
+      /\b(news|reporting|headline)\b/i.test(item.entry.topics.join(" "))
+    ));
+
+    for (const platform of ["youtube", "tiktok", "reddit"]) {
+      add(procedureEvidence.find(item =>
+        item.entry.id.startsWith(`social-${platform}-`)
+      ));
+    }
+
+    // Fill remaining slots by the engine's existing relevance order.
+    for (const item of procedureEvidence) {
+      if (selected.length >= 5) break;
+      add(item);
+    }
+
+    useful = selected.slice(0, 5);
+  } else {
+    useful = procedureEvidence.slice(0, 5);
+  }
+
   const evidence = useful.map(item => ({
     id: item.entry.id,
     title: item.entry.title,
