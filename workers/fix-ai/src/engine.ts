@@ -146,14 +146,32 @@ function classify(message: string): string {
 
 export function resolveFollowUp(message: string, history: ChatTurn[]): string {
   const q = normalize(message);
-  const isFollowUp = /^(and|also|what about|how about|then|why|where|when|that|it|those|these|can you expand|tell me more|no|incorrect|not correct|check again|try again|look again|recheck)\b/.test(q);
+
+  // Detect follow-ups referring to previously retrieved public reports.
+  const isReportReference =
+    /\b(?:which of them|which ones|which one|their titles|list them|those reports|these reports|are any of them|which are)\b/.test(q);
+
+  const isFollowUp =
+    /^(and|also|what about|how about|then|why|where|when|that|it|those|these|can you expand|tell me more|no|incorrect|not correct|check again|try again|look again|recheck)\b/.test(q) ||
+    isReportReference;
 
   if (!isFollowUp) return message;
 
-  const previous = [...history].reverse().find(turn => turn.role === "user" && turn.content.trim());
-  return previous ? `${previous.content}. Follow-up question: ${message}` : message;
-}
+  // A report-reference follow-up must reconnect to the original
+  // report query, not an intervening request for titles or formatting.
+  const previous = [...history].reverse().find(turn =>
+    turn.role === "user" &&
+    turn.content.trim() &&
+    (
+      !isReportReference ||
+      /\b(?:report|reports|reported issue|reported need)\b/i.test(turn.content)
+    )
+  );
 
+  return previous
+    ? `${previous.content}. Follow-up question: ${message}`
+    : message;
+}
 function greeting(): EngineResult {
   return {
     reply: "Hello. I’m Fix, the FixIt 9ja assistant. I can explain FixIt features, civic participation, locality verification, reporting, polls, rewards and referrals. I can also help with general questions.",
