@@ -1312,61 +1312,81 @@ export default {
         }
       }
 
-      const publicKnowledge = await loadPublicKnowledge(env);
+      // Start independent knowledge retrievals concurrently.
+      // The authoritative Manual 1 remains mandatory.
+      const publicKnowledgePromise = loadPublicKnowledge(env);
 
-      // Semantic retrieval supplements the authoritative live source.
-      // If embeddings are temporarily unavailable, retain the existing
-      // keyword/manual retrieval path rather than failing the whole chat.
-      let semanticKnowledge: KnowledgeEntry[] = [];
-      try {
-        semanticKnowledge = await searchSemanticKnowledge(
-          env,
-          authorization,
-          contextualMessage,
-        );
-      } catch (error) {
+      const semanticKnowledgePromise = searchSemanticKnowledge(
+        env,
+        authorization,
+        contextualMessage,
+      ).catch(error => {
         console.error(
           "Semantic retrieval unavailable; using public knowledge fallback:",
           error instanceof Error ? error.message : "unknown error",
         );
-      }
+        return [] as KnowledgeEntry[];
+      });
 
-      // Manual 2 is an independent daily public-data knowledge source.
-      // Its retrieval failure must not affect Manual 1 or normal chat.
-      let manualTwoKnowledge: KnowledgeEntry[] = [];
-      try {
-        manualTwoKnowledge = await searchManualTwoKnowledge(
-          env,
-          authorization,
-          contextualMessage,
-        );
-      } catch (error) {
+      const manualTwoKnowledgePromise = searchManualTwoKnowledge(
+        env,
+        authorization,
+        contextualMessage,
+      ).catch(error => {
         console.error(
           "Manual 2 retrieval unavailable:",
           error instanceof Error ? error.message : "unknown error",
         );
-      }
+        return [] as KnowledgeEntry[];
+      });
 
-      // Prefer Manual 2's structured daily report snapshot for report
-      // questions. If it is unavailable, the existing live report query
-      // remains enabled below as a fallback.
       const structuredReportQuery =
         /\b(report|reports|reported issue|reported need)\b/i.test(contextualMessage);
 
-      let structuredReportKnowledge: KnowledgeEntry[] = [];
-      if (structuredReportQuery) {
-        try {
-          structuredReportKnowledge = await searchManualTwoReports(
-            env,
-            contextualMessage,
-          );
-        } catch (error) {
-          console.error(
-            "Manual 2 structured report retrieval unavailable; retaining live fallback:",
-            error instanceof Error ? error.message : "unknown error",
-          );
-        }
-      }
+      const structuredReportKnowledgePromise = structuredReportQuery
+        ? searchManualTwoReports(env, contextualMessage).catch(error => {
+            console.error(
+              "Manual 2 structured report retrieval unavailable; retaining live fallback:",
+              error instanceof Error ? error.message : "unknown error",
+            );
+            return [] as KnowledgeEntry[];
+          })
+        : Promise.resolve([] as KnowledgeEntry[]);
+
+      const newsKnowledgePromise = asksForNigerianNews(contextualMessage)
+        ? loadNigerianNews(env)
+        : Promise.resolve([] as KnowledgeEntry[]);
+
+      // Social intelligence remains conditional inside its own loader.
+      const socialKnowledgePromise = loadSocialKnowledge(env, message);
+
+      // Live retrieval can start as soon as structured report retrieval
+      // completes, without waiting for the other knowledge sources.
+      const liveDataPromise = structuredReportKnowledgePromise.then(
+        structured => loadLiveContext(
+          env,
+          contextualMessage,
+          structured.length > 0,
+        ),
+      );
+
+      const [
+        publicKnowledge,
+        semanticKnowledge,
+        manualTwoKnowledge,
+        structuredReportKnowledge,
+        newsKnowledge,
+        socialKnowledge,
+        liveData,
+      ] = await Promise.all([
+        publicKnowledgePromise,
+        semanticKnowledgePromise,
+        manualTwoKnowledgePromise,
+        structuredReportKnowledgePromise,
+        newsKnowledgePromise,
+        socialKnowledgePromise,
+        liveDataPromise,
+      ]);
 
       const asksForStructuredReportCount =
         /\b(how many|number of|total number|count of|count)\b/i.test(contextualMessage) &&
@@ -1411,20 +1431,6 @@ export default {
           liveDataStatus: "not_requested",
         }, 200, headers);
       }
-
-      const newsKnowledge = asksForNigerianNews(contextualMessage)
-        ? await loadNigerianNews(env)
-        : [];
-
-      // Social intelligence is a separate, untrusted evidence source.
-      // It never enters the authoritative semantic knowledge index.
-      const socialKnowledge = await loadSocialKnowledge(env, message);
-
-      const liveData = await loadLiveContext(
-        env,
-        contextualMessage,
-        structuredReportKnowledge.length > 0,
-      );
 
       if (
         liveData.status === "unavailable" &&
