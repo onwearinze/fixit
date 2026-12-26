@@ -773,10 +773,27 @@ ${personalMemory ? `OPTIONAL PRIVATE USER CONTEXT (not verified platform data):\
       content: string;
     }> = [{ role: "system", content: system }];
 
-    for (const turn of history.slice(-8)) {
+    // Keep enough conversational context for accurate follow-ups,
+    // while avoiding unnecessarily large inference prompts.
+    // Follow-up resolution has already been applied to `message`.
+    const historyTurnLimit =
+      result.intent === "current-affairs" ? 5 :
+      result.intent === "procedure" ||
+      result.intent === "comparison" ||
+      result.intent === "explanation" ||
+      result.intent === "eligibility" ? 6 : 4;
+
+    const historyCharLimit =
+      result.intent === "current-affairs" ? 1400 :
+      result.intent === "procedure" ||
+      result.intent === "comparison" ||
+      result.intent === "explanation" ||
+      result.intent === "eligibility" ? 1600 : 1200;
+
+    for (const turn of history.slice(-historyTurnLimit)) {
       messages.push({
         role: turn.role,
-        content: turn.content.slice(0, 1800),
+        content: turn.content.slice(0, historyCharLimit),
       });
     }
 
