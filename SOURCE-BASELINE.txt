@@ -1,62 +1,25 @@
 FixIt 9ja — implementation source baseline
 
-Working source: user-uploaded /mnt/data/fixit-main (2).zip
-Repository: https://github.com/onwearinze/fixit
-Verified live GitHub main commit: 6054f0173d91f43e4f2a224b1dce4267823bbce7
-Parent commit: 6f1e846c6c749261208c7febaf9acd6d9b7fc5ba
+Working source: https://github.com/onwearinze/fixit
+Target branch: main
+Starting commit: f43d1bef442bebc7682267a4a7ba0cc0172b36ad
 
-SOURCE MATCH CHECK
-- The uploaded baseline archive contains 267 files; the live GitHub tree contains 267
-  blobs (308 total tree entries, including 41 directories).
-- GitHub history from the archive's recorded baseline commit fe59f8e9705d6672bda5218ee9624221c3bd737f
-  to parent commit 6f1e846c6c749261208c7febaf9acd6d9b7fc5ba contains one Batch 0 commit.
-- Every file changed by that Batch 0 commit was checked against its GitHub blob hash.
-  The only subsequent live-main commit (6054f017) adds one line to
-  src/components/CommunityAccountability.tsx; the uploaded ZIP contains the exact
-  current-main blob for that file.
-- The current-main blob hashes for App.tsx, the rewards security migration and the
-  community-accountability migration match the ZIP. The permanent-badge SQL content is
-  unchanged; only its filename is normalized in this package to match the Supabase
-  migration ledger version.
-- Result: the uploaded ZIP matches the current live source baseline for the inspected
-  history and files. No live source changes were pulled into this batch.
+Supabase migration status:
+- Batch 1 reward integrity migration is already applied at ledger version 20261227150731.
+- Daily Civic Task expansion migration is applied at ledger version 20261227195906.
+- Never reapply either migration.
+- The migration filename in this source matches the actual Supabase ledger version.
 
-SUPABASE BASELINE
-- Production project: FixIt (`ebfjtsswpxlgciozllsg`).
-- Batch 0 badge schema is present in the live database.
-- The Supabase migration ledger records the permanent-badge migration under version
-  20261227094500. The original live GitHub filename was
-  20261227091000_fixit_permanent_earned_badges.sql. The Batch 1 source package normalizes
-  that file to 20261227094500_fixit_permanent_earned_badges.sql so the repository version
-  matches the applied ledger entry. This is a source filename correction only; do not
-  reapply the already-applied Batch 0 migration.
-- Existing reward ledger is public.community_points_ledger, with a unique
-  idempotency_key. Existing database RPCs and triggers remain the reward source of truth.
-- Historical database-only migrations absent from the source archive are not blockers
-  and must not be replayed merely to reconcile filenames.
+Daily Civic Task expansion:
+- 18 task types total; three globally shared randomized tasks per WAT day.
+- Existing 1/2/3-point sequence and six-point daily cap preserved.
+- Selected tasks auto-complete when their qualifying account condition already exists.
+- About, Explore and Complete Guide visits are recorded per WAT day.
+- Vimeo guide playback is tracked server-side; at least 80% of a published guide is required.
+- Date of birth is stored in a private table and exposed only through self-scoped RPCs.
+- Supplied transparent task and reward illustrations are installed under public/assets.
 
-BATCH 0
-- Permanent earned-badge records and badge permanence rules.
-- Existing badge titles: Beginner, Contributor, Community Advocate, Change Maker,
-  Community Champion, Ruby and Diamond.
-- Diamond evidence storage for 30 distinct daily state-wide #1 appearances.
-- Seven supplied badge PNG assets copied unchanged.
-- Profile badge collection and image-based public badge display.
-- Batch 0 is complete on the live source/database baseline.
-
-BATCH 1 — PREPARED IN THIS SOURCE PACKAGE
-- Server-validated Main and Power Streak tracking.
-- Unique daily Main Streak claims and Africa/Lagos calendar-day calculations.
-- Three globally shared Daily Civic Tasks per WAT date.
-- Idempotent 1/2/3 incremental task rewards (maximum six points/day).
-- Append-only reward-ledger history, concurrency controls and AAL2 admin audit.
-- One-time irreversible report support/challenge voting.
-- See docs/BATCH-1-REWARD-INTEGRITY-IMPLEMENTATION.md.
-
-PENDING DEPLOYMENT
-- Migration: 20261227101500_fixit_reward_integrity_streaks_daily_civic_tasks.sql.
-- It is included in this ZIP but has NOT been applied to Supabase.
-- No Batch 1 GitHub commit or push has been made.
-- SQL execution and full production build validation remain outstanding.
-
-No credentials, local .env files, node_modules, or dist output are included.
+Deployment notes:
+- Work directly on main as requested; no feature branch.
+- Preserve existing untracked local backup/patch files.
+- Do not change existing FixIt branding or established feature styling beyond the requested rewards UI update.
