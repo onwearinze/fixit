@@ -134,3 +134,19 @@ Run these checks in an isolated Supabase development project. Do not use product
 - Main Streak, Power Streak and Daily Civic Task feature switches can be toggled only through the existing AAL2-protected admin RPC.
 - Existing reward summary, qualifying badge refresh, referral qualification, report status rewards and points-transfer checks remain unchanged apart from the new qualifying reward event types.
 - New streak/task points contribute to qualifying badge points but remain non-transferable under the current report-based transfer rules.
+
+### Batch 3 — 8 pm WAT streak reminder
+
+- Confirm the existing `fixit-daily-reward-claim-reminder` cron remains active at `0 19 * * *` (20:00 Africa/Lagos).
+- With both requirements complete for the WAT date, the reminder audience RPC returns no row for that user.
+- With only the Main daily claim outstanding, the reminder says to claim five daily points and does not ask for a Power Streak action.
+- With only Power Streak activity outstanding, the reminder asks for at least one qualifying civic action and does not ask the user to claim Main points.
+- With both outstanding, one message contains both requirements.
+- When yesterday was the last activity date, the message says to continue the existing streak and uses the server-reported streak length.
+- When the last activity date is older than yesterday, the message says to start a new streak; it must not claim that a broken streak can be repaired or frozen.
+- When Power Streak is disabled, no Power requirement is returned or mentioned. The daily five-point claim reminder remains available independently.
+- Push delivery is attempted first; email fallback is used only when no push delivery succeeds.
+- The delivery row stores the WAT date and exact outstanding requirements in `reminder_context`.
+- A second invocation on the same WAT date cannot create a second delivery reservation for the same user.
+- The service-only audience RPC is executable by `service_role` and denied to `anon` and `authenticated`.
+- The existing streak integration acceptance tests (consecutive days, missed day, rebuilt cycle, independent streaks, milestone crossings, and duplicate qualifying activity) are run against a disposable test database, never by inserting synthetic data into production.

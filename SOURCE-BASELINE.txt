@@ -2,7 +2,8 @@ FixIt 9ja — implementation source baseline
 
 Working source: https://github.com/onwearinze/fixit
 Target branch: main
-Starting commit: f43d1bef442bebc7682267a4a7ba0cc0172b36ad
+Verified live main commit: 3b89794c68d1bddd61ba20c85ff8332682360cd8
+Parent commit: f43d1bef442bebc7682267a4a7ba0cc0172b36ad
 
 Supabase migration status:
 - Batch 1 reward integrity migration is already applied at ledger version 20261227150731.
@@ -23,3 +24,17 @@ Deployment notes:
 - Work directly on main as requested; no feature branch.
 - Preserve existing untracked local backup/patch files.
 - Do not change existing FixIt branding or established feature styling beyond the requested rewards UI update.
+
+
+## Batch 3 — Streak reminder completion update
+
+- Existing Main Streak and Power Streak engines are retained; no milestone logic or point schedule is rewritten.
+- Existing 8 pm WAT cron remains at 19:00 UTC (`0 19 * * *`).
+- The previously deployed `daily-reward-claim-reminder` Edge Function source was recovered from Supabase and added to `supabase/functions/`.
+- Reminder audience and requirements are now derived server-side from WAT-date claims, Power Streak activity events, feature flags and independent streak state.
+- Push/email copy distinguishes Main-only, Power-only and combined outstanding requirements, and whether the user is continuing or starting a streak.
+- Delivery audit rows record the exact reminder context. Existing one-delivery-per-user/WAT-day uniqueness is retained.
+- New migration: `20261227211109_fixit_streak_reminder_requirements.sql`. Applied to production Supabase and recorded at ledger version `20261227211109`.
+- The updated `daily-reward-claim-reminder` Edge Function is deployed to production as version 5.
+- Deno-specific test files are included. Equivalent compiled helper assertions passed in the preparation environment; Deno itself was unavailable.
+- Full streak-engine integration simulations must be run in an isolated test database before production acceptance. Never seed synthetic streaks or awards into production.

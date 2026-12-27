@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.process-push-events]
 verify_jwt = false
+
+[functions.daily-reward-claim-reminder]
+verify_jwt = false
