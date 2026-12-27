@@ -1,3 +1,13 @@
+> **Current source check — 27 December 2026:** GitHub `main` was verified at
+> `6054f0173d91f43e4f2a224b1dce4267823bbce7`. The live Supabase ledger records
+> `20261227094500_fixit_permanent_earned_badges`; the original source filename used
+> `20261227091000`. The Batch 1 source package normalizes the file to the recorded
+> `20261227094500` version. This is a source filename reconciliation only. The Batch 0
+> migration is already applied and must not be run again. Older ledger counts and
+> migration notes below are historical snapshots.
+>
+> **Policy update — 27 December 2026:** This file contains historical reconciliation notes. Older database-only activities absent from a source ZIP are not automatically blockers and must not be replayed just to match filenames. For every new feature migration, include the SQL in the source ZIP, apply that exact migration, and immediately record the identical file on GitHub `main`. See `docs/MIGRATION-RECORDING-POLICY.md`. This policy note supersedes any older workflow wording below.
+
 # FixIt 9ja — Supabase source reconciliation
 
 Project reference: `ebfjtsswpxlgciozllsg`

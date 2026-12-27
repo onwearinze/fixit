@@ -1,5 +1,12 @@
 # FixIt 9ja — implementation package, 15 December 2026
 
+> **Historical status note — 27 December 2026:** Deployment and migration statuses in
+> this 15 December report describe the state at that release. Use `SOURCE-BASELINE.txt`
+> and the live Supabase migration ledger for current status; do not replay any migration
+> marked as already applied there.
+
+
+
 ## Source basis
 
 Built from the user-supplied `FixIt-Live-Backup-12-15-2026.zip`. The original archive passed `unzip -t` before modification. This package intentionally does not include `node_modules`, build output, credentials, or local `.env` files.

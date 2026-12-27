@@ -1,5 +1,14 @@
 # FixIt rewards and administrator security — merged development release
 
+> **Status note — 27 December 2026:** This document records the earlier rewards/admin
+> development overlay. Its original “local development package only” and “no migration
+> applied” statements are historical snapshots and are superseded by `SOURCE-BASELINE.txt`.
+> The current live state includes the earlier release work and completed Batch 0
+> permanent badges. Batch 1 is described in `BATCH-1-REWARD-INTEGRITY-IMPLEMENTATION.md`
+> and remains source-package-only until separately deployed.
+
+
+
 **Source baseline:** `fixit-latest.zip` (the source currently live on GitHub and fixit9ja.org).
 **Development overlay:** `fixit-rewards-admin-security-dev.zip`.
 **Release state:** local development package only. No production changes have been made.

@@ -10,7 +10,7 @@ Run only in an isolated Supabase development project seeded with test users and 
 | Verified | Reporter receives support; users support/challenge | All net report-linked points qualify for each original contributor |
 | Rejected | Reporter and supporters | 0 qualifying points |
 | Rejected | Current challenger | 3 qualifying points (challenge point + upheld bonus) |
-| Rejected | Former challenger who switched to support | 0 challenge qualification |
+| Rejected | Legacy challenger/support switch recorded before Batch 1 | Existing reversal/provenance rules apply; new vote switching is rejected |
 | Verified after rejection | Supporter with +3 and -3 reversal | 0 net support points |
 | Verified after rejection | Original challenger with +1 and +2 bonus | 3 qualifying points |
 | Status changes repeatedly | Any contributor | No duplicate award; current outcome drives qualification |
@@ -69,3 +69,68 @@ Also verify badges update when a report status changes and when ledger entries a
 - SQL migration application and catalog review in isolated development Supabase
 - RLS, grants, function execution permissions and storage policy review
 - `git diff --check`
+
+
+## Batch 1 — Main Streak, Power Streak and Daily Civic Tasks
+
+Run these checks in an isolated Supabase development project. Do not use production users for replay or concurrency tests.
+
+### WAT calendar and Main Streak
+
+- Set database session timezone to UTC and verify all reward dates still use `Africa/Lagos`.
+- Verify a daily claim immediately before and after 00:00 WAT resolves to the correct WAT date.
+- First daily claim awards exactly five points and creates one `fixit_daily_main_claims` row.
+- Repeat the same claim in the same WAT day; it returns `awarded=false` and awards zero additional points.
+- Send concurrent claim requests for one user; exactly one five-point ledger row and one Main Streak day are recorded.
+- A claim on consecutive WAT dates increments Main Streak by one.
+- A missed WAT date resets the next claim to day one; there is no grace, freeze or repair path.
+- Verify milestones 7/14/30/60/90 award 20/45/100/200/300 points; every additional 30 days after day 90 awards 100; day 365 adds 365.
+- Verify Main Streak milestones can be earned again only after a new streak cycle begins.
+- Verify Main Streak milestone rewards are separate from the existing five-point daily claim and from Daily Civic Tasks.
+
+### Power Streak activity validation
+
+- A committed `need_votes` insert for support or challenge creates one Power Streak activity.
+- A second vote on the same report is rejected.
+- Switching support to challenge or challenge to support is rejected and creates no reversal/switch reward.
+- A legitimate support vote later reversed because its report is rejected still counts as a Power Streak activity; only user-initiated vote switches are excluded.
+- A committed `voting_ballots` insert for an active poll creates one Power Streak activity.
+- A duplicate ballot for the same poll/user remains rejected.
+- A committed referral registration with a referred user creates one Power Streak activity for the referrer.
+- Multiple qualifying actions on one WAT date increment Power Streak only once.
+- A report submission alone does not increment Power Streak.
+- Report sharing and poll sharing do not increment Power Streak.
+- A missing WAT date resets Power Streak on the next qualifying activity.
+- Main and Power Streak milestones pay independently.
+
+### Daily Civic Tasks
+
+- The first authenticated request for a WAT date creates exactly three globally shared task keys.
+- Two different users requesting progress on the same date receive the same three task keys in the same order.
+- The task set remains stable for the date and changes only on the next WAT date.
+- Report-vote/share task types are not selected when no eligible report or published poll is available.
+- A task not in the selected set cannot be completed.
+- Referral registration is credited to the referrer only when a referral row with a registered referred user exists for that WAT date.
+- Support/challenge task completion requires a committed one-time `need_votes` row for that date.
+- Share-report task requires a shareable report and a recorded successful native share-sheet handoff or clipboard copy.
+- Share-poll task requires a published, shareable poll and a recorded successful native share-sheet handoff or clipboard copy.
+- Main Streak maintenance requires the Main Streak to continue from the prior WAT day.
+- Power Streak maintenance requires the Power Streak to continue from the prior WAT day.
+- Referred-user locality-verification task requires a referred user's server-recorded transition to locality-verified status on that WAT date.
+- The generic “other platform activity” item is not selectable until a specific activity and server-side validation rule are defined.
+- First completed task awards 1 point; second awards 2 additional points; third awards 3 additional points; the total is exactly six.
+- Simultaneous completion requests serialize per user/WAT date and cannot exceed six task points.
+- Daily Civic Task points are separate from the five-point Main Streak claim.
+
+### Ledger, audit and permissions
+
+- Existing `community_points_ledger` remains the source of truth for points balance and qualifying points.
+- Every new task/streak award has a stable idempotency key.
+- Private reward-history backfill captures the existing ledger once; future inserts, updates and deletes create new history events.
+- Authenticated and anonymous clients cannot select, insert, update or delete private reward tables.
+- Account deletion anonymises reward-history user identifiers without blocking deletion.
+- Only an AAL2 administrator can call `get_fixit_reward_admin_audit`.
+- Feature-switch changes appear in `fixit_admin_audit_log`.
+- Main Streak, Power Streak and Daily Civic Task feature switches can be toggled only through the existing AAL2-protected admin RPC.
+- Existing reward summary, qualifying badge refresh, referral qualification, report status rewards and points-transfer checks remain unchanged apart from the new qualifying reward event types.
+- New streak/task points contribute to qualifying badge points but remain non-transferable under the current report-based transfer rules.

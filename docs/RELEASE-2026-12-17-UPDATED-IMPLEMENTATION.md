@@ -1,5 +1,12 @@
 # FixIt 9ja — updated implementation package, 17 December 2026
 
+> **Historical status note — 27 December 2026:** The migration and badge nomenclature
+> statements below are a 17 December snapshot and have been superseded by later source
+> and database updates. Use `SOURCE-BASELINE.txt` and `BADGE-PERMANENCE-IMPLEMENTATION.md`
+> for current badge names and applied migration status.
+
+
+
 ## Source and safety
 
 Built from the user-supplied 17 December source ZIP, with GitHub `main` verified at
