@@ -150,3 +150,24 @@ Run these checks in an isolated Supabase development project. Do not use product
 - A second invocation on the same WAT date cannot create a second delivery reservation for the same user.
 - The service-only audience RPC is executable by `service_role` and denied to `anon` and `authenticated`.
 - The existing streak integration acceptance tests (consecutive days, missed day, rebuilt cycle, independent streaks, milestone crossings, and duplicate qualifying activity) are run against a disposable test database, never by inserting synthetic data into production.
+
+### Batch 4 — National and state leaderboards
+
+Run all snapshot-generation and authorization tests against an isolated Supabase test database before production rollout.
+
+- Only locality-verified profiles with active, non-banned, non-deleted auth users appear in either leaderboard.
+- National snapshot includes all eligible states; each state snapshot contains only eligible members whose verified profile state matches that state.
+- Points ranking uses `fixit_user_qualifying_points()`; it must not recalculate qualifying points in frontend code.
+- Best Main and Power streak metrics use the server-maintained `longest_streak` values.
+- Power-activity days count distinct WAT dates for `report_vote`, `poll_vote` and `referral_registration` events only.
+- Each component is ranked descending; equal metric values share the same component rank.
+- Composite score equals the sum of the four component ranks, with no weighting; lower is better.
+- Overall ties resolve by higher qualifying points, then earliest recorded attainment of the same score and points total, then public ID as a deterministic fallback.
+- A daily snapshot is immutable; rerunning for the same date must not rewrite it or duplicate first-place evidence.
+- The daily cron runs at 23:10 UTC / 00:10 WAT and snapshots the previous completed WAT date.
+- The state-wide overall #1 is recorded using `fixit_record_state_leaderboard_first_place()` exactly once per state/date. National #1 does not count toward Diamond.
+- The existing Diamond threshold and permanent badge rules remain unchanged.
+- `get_fixit_leaderboard` rejects unauthenticated users, unverified users and attempts to request a state other than the caller's verified state.
+- Returned top 100 rows mask every other member's public ID; only the caller sees their own display name. No email, UUID or locality fields are returned.
+- A caller ranked below 100 receives their own position separately; their own row remains correctly labelled if already in the top 100.
+- Verify top-three podium, empty state, loading/error state, mobile horizontal table scrolling and dark theme.

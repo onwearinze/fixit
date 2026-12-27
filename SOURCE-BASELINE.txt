@@ -2,8 +2,8 @@ FixIt 9ja — implementation source baseline
 
 Working source: https://github.com/onwearinze/fixit
 Target branch: main
-Verified live main commit: 3b89794c68d1bddd61ba20c85ff8332682360cd8
-Parent commit: f43d1bef442bebc7682267a4a7ba0cc0172b36ad
+Verified live main commit: 9803624ee525beae997a17e32d0e90ab3702648d
+Parent commit: 3b89794c68d1bddd61ba20c85ff8332682360cd8
 
 Supabase migration status:
 - Batch 1 reward integrity migration is already applied at ledger version 20261227150731.
@@ -38,3 +38,15 @@ Deployment notes:
 - The updated `daily-reward-claim-reminder` Edge Function is deployed to production as version 5.
 - Deno-specific test files are included. Equivalent compiled helper assertions passed in the preparation environment; Deno itself was unavailable.
 - Full streak-engine integration simulations must be run in an isolated test database before production acceptance. Never seed synthetic streaks or awards into production.
+
+
+## Batch 4 — National and State Leaderboards (implementation package)
+
+- Source baseline verified against live GitHub `main`: `9803624ee525beae997a17e32d0e90ab3702648d`.
+- Four equally weighted component ranks: qualifying points, best Main Streak, best Power Streak, and distinct Power-activity days. Lower summed rank is better.
+- Daily immutable national and per-state snapshots are generated at 00:10 WAT for the previous WAT date.
+- State-wide first-place snapshot rows are recorded through the existing service-role-only Diamond evidence function. National first place does not count toward Diamond.
+- Verified members can view national and their own state leaderboard. Other members' names are masked as public FixIt IDs. Top 100 plus the caller's own position are returned.
+- Production migration applied successfully and recorded by Supabase as `20261227214911_fixit_national_state_leaderboards.sql`. The source filename is reconciled to that exact ledger version.
+- Production verification confirmed private snapshot tables, snapshot builder, authenticated leaderboard reader, required grants, and active daily cron at 00:10 WAT. No historical snapshots exist yet.
+- Frontend leaderboard component and navigation are included. Frontend build and live leaderboard display remain unverified; acceptance simulations must use an isolated test database.
