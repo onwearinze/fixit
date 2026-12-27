@@ -1,3 +1,5 @@
+> **Policy update — 27 December 2026:** This file contains historical reconciliation notes. Older database-only activities absent from a source ZIP are not automatically blockers and must not be replayed just to match filenames. For every new feature migration, include the SQL in the source ZIP, apply that exact migration, and immediately record the identical file on GitHub `main`. See `docs/MIGRATION-RECORDING-POLICY.md`. This policy note supersedes any older workflow wording below.
+
 # FixIt 9ja — Supabase source reconciliation
 
 Project reference: `ebfjtsswpxlgciozllsg`

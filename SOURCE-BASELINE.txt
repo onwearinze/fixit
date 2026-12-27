@@ -1,16 +1,28 @@
-FixIt 9ja updated implementation package
+FixIt 9ja — implementation source baseline
 
-Working source: user-supplied FixIt-Live-Source-2026-12-17_01-54-46.zip
+Working source: user-supplied fixit-main.zip uploaded for the 27 December 2026 batch
 Repository: https://github.com/onwearinze/fixit
-Verified GitHub main reference: 0723a7c8a07199e5de9832d035ed6e4c72db2bed
+Observed GitHub main reference at audit: fe59f8e9705d6672bda5218ee9624221c3bd737f
 
-The existing outside-locality report-scope migration is retained and must not be
-replayed. The 15 December participation/video/push feature migration is already
-present in the production migration ledger as version 20261215225117; this source
-package uses that production version filename to prevent a duplicate migration.
+The supplied ZIP is the authoritative source package for this batch. Selected critical
+files were compared with the observed GitHub main source and matched. This is a sampled
+comparison, not a claim that every file in the archive was exhaustively hash-compared.
 
-This package adds three pending migrations dated 17 December 2026 for badge names,
-admin aggregate statistics, and versioned email announcement cycles. These migrations
-must be reviewed and applied once before deploying the matching frontend/Edge Function.
+Historical database-only operations may be absent from the source archive. They are not
+automatically treated as blockers and must not be replayed merely to reconcile filenames.
+For new feature schema changes, create the migration in this source package, apply that
+exact migration to Supabase, and immediately record the identical migration on GitHub
+main. See docs/MIGRATION-RECORDING-POLICY.md.
+
+Batch 0 was read-only. The current badge batch adds:
+- Permanent earned-badge records and badge permanence rules.
+- Existing badge titles: Beginner, Contributor, Community Advocate, Change Maker,
+  Community Champion, Ruby and Diamond.
+- Diamond evidence storage for 30 distinct daily state-wide #1 appearances.
+- The seven supplied PNG assets, copied unchanged.
+- Profile badge collection and image-based public badge display.
+
+Pending migration: 20261227091000_fixit_permanent_earned_badges.sql.
+It is included in this ZIP but has not been applied to the production database.
 
 No credentials, local .env files, node_modules, or dist output are included.

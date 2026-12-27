@@ -676,3 +676,36 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
 .theme-dark .tour-prompt{background:#18251e;border-color:#34483d;color:#e8f1eb}
 .theme-dark .tour-prompt-close{background:#26382d;color:#c5d9cb}
 @media(max-width:600px){.tour-prompt{right:10px;bottom:10px;padding:8px 9px 8px 12px;gap:8px}}
+
+
+/* Permanent FixIt achievement badge collection */
+.fixit-badge-collection{display:grid;gap:12px;padding:16px;background:linear-gradient(145deg,#fbfdf9,#f1f6ef);border:1px solid #dfe9df;border-radius:16px;box-shadow:0 8px 24px #173b2810}
+.fixit-badge-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fixit-badge-heading .eyebrow{display:block;color:#8b9b8d;font-size:8px;font-weight:900;letter-spacing:1.35px}
+.fixit-badge-heading h3{margin:4px 0 3px;color:#173b2b;font:800 16px Manrope,sans-serif}
+.fixit-badge-heading p{margin:0;color:#738176;font-size:10px;line-height:1.5}
+.fixit-badge-count{flex:0 0 auto;padding:6px 9px;border:1px solid #dce8dc;border-radius:20px;background:#fff;color:#28583d;font-size:9px;font-weight:900;white-space:nowrap}
+.fixit-badge-guidance{margin:0;padding:9px 11px;border:1px solid #e7e9d7;border-radius:9px;background:#fffdf2;color:#74663d;font-size:10px;line-height:1.5}
+.fixit-badge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.fixit-badge-card{min-width:0;display:grid;justify-items:center;align-content:start;gap:6px;padding:10px 6px 9px;border:1px solid #e5ebe4;border-radius:12px;background:#fff;text-align:center}
+.fixit-badge-card.is-earned{border-color:#cbdccb;background:linear-gradient(180deg,#fff,#f7fbf6);box-shadow:0 3px 10px #183e3009}
+.fixit-badge-card.is-locked{filter:grayscale(1);opacity:.48}
+.fixit-badge-art{width:100%;max-width:82px;aspect-ratio:1;display:grid;place-items:center}
+.fixit-badge-art img{display:block;width:100%;height:100%;object-fit:contain}
+.fixit-badge-card-copy{display:grid;gap:3px;min-width:0}
+.fixit-badge-card-copy>b{color:#21392c;font-size:9px;line-height:1.25}
+.fixit-badge-card-copy>span{color:#3b7850;font-size:8px;font-weight:900}
+.fixit-badge-card.is-locked .fixit-badge-card-copy>span{color:#89918a}
+.fixit-badge-card-copy>small{color:#8b958d;font-size:7px;line-height:1.35;overflow-wrap:anywhere}
+.fixit-badge-loading{margin:0;color:#849087;font-size:9px}
+.public-community-badge{gap:5px;padding:3px 8px 3px 4px}
+.public-community-badge img{display:block;width:23px;height:23px;object-fit:contain;flex:0 0 23px}
+.public-community-badge>span{font-size:9px}
+@media(max-width:520px){.fixit-badge-collection{padding:12px}.fixit-badge-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.fixit-badge-card{padding:7px 3px}.fixit-badge-art{max-width:66px}.fixit-badge-card-copy>b{font-size:8px}.fixit-badge-card-copy>small{font-size:6px}.fixit-badge-heading h3{font-size:14px}}
+@media(max-width:360px){.fixit-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fixit-badge-art{max-width:78px}}
+.theme-dark .fixit-badge-collection{background:linear-gradient(145deg,#15271f,#102018);border-color:#2b4938;box-shadow:0 8px 24px #0003}
+.theme-dark .fixit-badge-heading h3,.theme-dark .fixit-badge-card-copy>b{color:#e8f1e9}
+.theme-dark .fixit-badge-heading p,.theme-dark .fixit-badge-card-copy>small{color:#a2b1a5}
+.theme-dark .fixit-badge-count,.theme-dark .fixit-badge-card{background:#1b3025;border-color:#355342}
+.theme-dark .fixit-badge-card.is-earned{background:linear-gradient(180deg,#1c3528,#172b21);border-color:#4b7358}
+.theme-dark .fixit-badge-guidance{background:#302c1b;border-color:#5b5130;color:#e6d59b}

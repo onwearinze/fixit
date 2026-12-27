@@ -7,11 +7,69 @@ type Notice={id:string;title:string;message:string;created_at:string;read_at:str
 type ReferralSummary={referral_code:string;total_referred:number;qualified:number;pending:number;lost:number;qualified_points:number};
 const number=(value:number)=>Number(value||0).toLocaleString();
 
+type EarnedBadgeRow={badge:string;tier:number;awarded_at:string;qualifying_points_at_award:number};
+const FIXIT_BADGES=[
+ {badge:'Beginner',tier:1,threshold:'1 qualifying point',detail:'Your first qualifying achievement.',image:'/assets/badges/Badge_1_Beginner_Wooden.png'},
+ {badge:'Contributor',tier:2,threshold:'1,000 qualifying points',detail:'Recognising consistent community contribution.',image:'/assets/badges/Badge_2_Contributor_Bronze.png'},
+ {badge:'Community Advocate',tier:3,threshold:'10,000 qualifying points',detail:'Recognising meaningful civic participation.',image:'/assets/badges/Badge_3_Community_Advocate_Silver.png'},
+ {badge:'Change Maker',tier:4,threshold:'100,000 qualifying points',detail:'Recognising substantial community impact.',image:'/assets/badges/Badge_4_Change_Maker_Gold.png'},
+ {badge:'Community Champion',tier:5,threshold:'1,000,000 qualifying points',detail:'Recognising exceptional contribution.',image:'/assets/badges/Badge_5_Community_Champion_Platinum.png'},
+ {badge:'Ruby',tier:6,threshold:'10,000,000 qualifying points',detail:'A rare high-achievement distinction.',image:'/assets/badges/Badge_6_Ruby.png'},
+ {badge:'Diamond',tier:7,threshold:'10,000,000 points + 30 state-wide #1 appearances',detail:'A rare distinction requiring verified daily leaderboard history.',image:'/assets/badges/Badge_7_Diamond.png'}
+] as const;
+const BADGE_ART:Record<string,string>={
+ Beginner:FIXIT_BADGES[0].image,
+ Contributor:FIXIT_BADGES[1].image,
+ 'Community Advocate':FIXIT_BADGES[2].image,
+ 'Change Maker':FIXIT_BADGES[3].image,
+ 'Community Champion':FIXIT_BADGES[4].image,
+ Ruby:FIXIT_BADGES[5].image,
+ Diamond:FIXIT_BADGES[6].image
+};
+
+function CommunityBadgeCollection({userId,localityVerified,flash}:{userId:string;localityVerified:boolean;flash:(s:string)=>void}){
+ const [earned,setEarned]=useState<EarnedBadgeRow[]>([]);
+ const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  async function load(){
+   if(!supabase){if(active)setLoading(false);return}
+   const {data,error}=await supabase.from('community_badges_earned')
+    .select('badge,tier,awarded_at,qualifying_points_at_award')
+    .eq('user_id',userId).order('tier',{ascending:true});
+   if(!active)return;
+   if(error)flash('Your achievement badges could not be loaded. Please try again later.');
+   else setEarned((data||[]) as EarnedBadgeRow[]);
+   setLoading(false);
+  }
+  void load();
+  return()=>{active=false};
+ },[userId,flash]);
+ const earnedByName=new Map(earned.map(item=>[item.badge,item]));
+ return <section className="fixit-badge-collection" aria-labelledby="fixit-badges-title">
+  <div className="fixit-badge-heading"><div><span className="eyebrow">YOUR ACHIEVEMENTS</span><h3 id="fixit-badges-title">FixIt achievement badges</h3><p>Seven permanent recognition tiers. Every badge remains yours once earned.</p></div><span className="fixit-badge-count">{earned.length}/7 earned</span></div>
+  {!localityVerified&&earned.length===0&&<p className="fixit-badge-guidance">Complete locality verification to become eligible for achievement badges.</p>}
+  {localityVerified&&earned.length===0&&!loading&&!loadError&&<p className="fixit-badge-guidance">Your first badge awaits. Earn qualifying points through verified FixIt participation.</p>}
+  {loadError&&<p className="fixit-badge-guidance">Your badge collection is temporarily unavailable.</p>}
+  <div className="fixit-badge-grid">
+   {FIXIT_BADGES.map(item=>{
+    const record=earnedByName.get(item.badge);
+    return <article className={`fixit-badge-card ${record?'is-earned':'is-locked'}`} key={item.badge}>
+     <div className="fixit-badge-art"><img src={item.image} alt={`${item.badge} achievement badge`} loading="lazy"/></div>
+     <div className="fixit-badge-card-copy"><b>{item.badge}</b><span>{record?'Earned permanently':'Locked'}</span><small>{record?`Earned ${new Date(record.awarded_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}`:item.threshold}</small></div>
+    </article>
+   })
+   }
+  </div>
+  {loading&&<p className="fixit-badge-loading">Loading your badge collection…</p>}
+ </section>
+}
+
 export function CommunityProfile({userId,localityVerified,flash}:{userId:string;localityVerified:boolean;flash:(s:string)=>void}){
- const [total,setTotal]=useState(0),[balance,setBalance]=useState(0),[qualifying,setQualifying]=useState(0),[lockedQualifying,setLockedQualifying]=useState(0),[transferred,setTransferred]=useState(0),[badge,setBadge]=useState('New Contributor'),[publicId,setPublicId]=useState(''),[ledger,setLedger]=useState<LedgerRow[]>([]),[transfers,setTransfers]=useState<LedgerRow[]>([]),[notices,setNotices]=useState<Notice[]>([]),[busy,setBusy]=useState(true);
+ const [total,setTotal]=useState(0),[balance,setBalance]=useState(0),[qualifying,setQualifying]=useState(0),[lockedQualifying,setLockedQualifying]=useState(0),[transferred,setTransferred]=useState(0),[publicId,setPublicId]=useState(''),[ledger,setLedger]=useState<LedgerRow[]>([]),[transfers,setTransfers]=useState<LedgerRow[]>([]),[notices,setNotices]=useState<Notice[]>([]),[busy,setBusy]=useState(true);
  const [referrals,setReferrals]=useState<ReferralSummary|null>(null),[showPoints,setShowPoints]=useState(true),[showReferrals,setShowReferrals]=useState(true);
  const [showToken,setShowToken]=useState(true),[showProfileRewards,setShowProfileRewards]=useState(true),[showPublicId,setShowPublicId]=useState(true),[transfersEnabled,setTransfersEnabled]=useState(false),[recipientId,setRecipientId]=useState(''),[transferAmount,setTransferAmount]=useState(''),[transferBusy,setTransferBusy]=useState(false),[transferRequestId,setTransferRequestId]=useState(()=>{try{return window.sessionStorage.getItem('fixit-points-transfer-request')||''}catch{return ''}});
- const load=useCallback(async()=>{if(!supabase)return;setBusy(true);const [{data:summary,error:pErr},{data:refSummary,error:rErr},{data:ns,error:nErr},{data:flags},{data:transferRows,error:tErr}]=await Promise.all([supabase.rpc('get_my_reward_summary'),supabase.rpc('get_my_referral_summary'),supabase.from('community_notifications').select('id,title,message,created_at,read_at').eq('user_id',userId).is('read_at',null).order('created_at',{ascending:false}).limit(12),supabase.from('fixit_feature_flags').select('key,enabled'),supabase.from('community_points_ledger').select('id,points,event_type,details,created_at').eq('user_id',userId).in('event_type',['points_transfer_in','points_transfer_out']).order('created_at',{ascending:false}).limit(30)]);if(pErr)flash(pErr.message);else{const p=Array.isArray(summary)?summary[0]:summary;if(p){const earned=Number(p.earned_points)||0;const received=Number(p.transferred_points)||0;setTotal(earned+received);setBalance(Number(p.points_balance)||0);setQualifying(Number(p.unlocked_qualifying_points??(localityVerified?p.qualifying_points:0))||0);setLockedQualifying(Number(p.locked_qualifying_points??(localityVerified?0:p.qualifying_points))||0);setTransferred(received);setBadge(p.badge||'New Contributor');setPublicId(p.public_id||'');setLedger((p.recent||[]).map((row:Omit<LedgerRow,'id'> & {id?:string})=>({...row,id:row.id||`${row.created_at}:${row.event_type}:${row.points}`})))}}if(rErr)flash(rErr.message);else if(refSummary)setReferrals((Array.isArray(refSummary)?refSummary[0]:refSummary) as ReferralSummary);if(nErr)flash(nErr.message);else setNotices((ns||[]) as Notice[]);if(tErr)flash(tErr.message);else setTransfers((transferRows||[]) as LedgerRow[]);const f=flags||[];setShowProfileRewards(f.find((x:any)=>x.key==='rewards_profile_enabled')?.enabled!==false);setShowToken(f.find((x:any)=>x.key==='fix_token_display_enabled')?.enabled!==false);setShowPublicId(f.find((x:any)=>x.key==='public_id_enabled')?.enabled!==false);setTransfersEnabled(localityVerified&&f.find((x:any)=>x.key==='points_transfers_enabled')?.enabled===true&&f.find((x:any)=>x.key==='public_id_enabled')?.enabled===true&&!f.find((x:any)=>x.key==='rewards_emergency_stop')?.enabled);setBusy(false)},[userId,localityVerified,flash]);
+ const load=useCallback(async()=>{if(!supabase)return;setBusy(true);const [{data:summary,error:pErr},{data:refSummary,error:rErr},{data:ns,error:nErr},{data:flags},{data:transferRows,error:tErr}]=await Promise.all([supabase.rpc('get_my_reward_summary'),supabase.rpc('get_my_referral_summary'),supabase.from('community_notifications').select('id,title,message,created_at,read_at').eq('user_id',userId).is('read_at',null).order('created_at',{ascending:false}).limit(12),supabase.from('fixit_feature_flags').select('key,enabled'),supabase.from('community_points_ledger').select('id,points,event_type,details,created_at').eq('user_id',userId).in('event_type',['points_transfer_in','points_transfer_out']).order('created_at',{ascending:false}).limit(30)]);if(pErr)flash(pErr.message);else{const p=Array.isArray(summary)?summary[0]:summary;if(p){const earned=Number(p.earned_points)||0;const received=Number(p.transferred_points)||0;setTotal(earned+received);setBalance(Number(p.points_balance)||0);setQualifying(Number(p.unlocked_qualifying_points??(localityVerified?p.qualifying_points:0))||0);setLockedQualifying(Number(p.locked_qualifying_points??(localityVerified?0:p.qualifying_points))||0);setTransferred(received);setPublicId(p.public_id||'');setLedger((p.recent||[]).map((row:Omit<LedgerRow,'id'> & {id?:string})=>({...row,id:row.id||`${row.created_at}:${row.event_type}:${row.points}`})))}}if(rErr)flash(rErr.message);else if(refSummary)setReferrals((Array.isArray(refSummary)?refSummary[0]:refSummary) as ReferralSummary);if(nErr)flash(nErr.message);else setNotices((ns||[]) as Notice[]);if(tErr)flash(tErr.message);else setTransfers((transferRows||[]) as LedgerRow[]);const f=flags||[];setShowProfileRewards(f.find((x:any)=>x.key==='rewards_profile_enabled')?.enabled!==false);setShowToken(f.find((x:any)=>x.key==='fix_token_display_enabled')?.enabled!==false);setShowPublicId(f.find((x:any)=>x.key==='public_id_enabled')?.enabled!==false);setTransfersEnabled(localityVerified&&f.find((x:any)=>x.key==='points_transfers_enabled')?.enabled===true&&f.find((x:any)=>x.key==='public_id_enabled')?.enabled===true&&!f.find((x:any)=>x.key==='rewards_emergency_stop')?.enabled);setBusy(false)},[userId,localityVerified,flash]);
  useEffect(()=>{void load()},[load]);
  async function copyText(value:string,message:string){try{await navigator.clipboard.writeText(value);flash(message)}catch{flash('Could not copy. Please select and copy the text manually.')}}
  async function shareReferral(){if(!referrals?.referral_code)return;const url=`https://fixit9ja.org/?ref=${encodeURIComponent(referrals.referral_code)}`;const text=`Join FixIt 9ja and help make community needs visible. Use my referral link: ${url}`;try{if(navigator.share)await navigator.share({title:'Join FixIt 9ja',text,url});else await copyText(url,'Referral link copied.')}catch(error){if(error instanceof Error&&error.name!=='AbortError')flash('Sharing is unavailable on this device. You can copy your referral link instead.')}}
@@ -63,7 +121,19 @@ export function CommunityProfile({userId,localityVerified,flash}:{userId:string;
  </section>
 }
 
-export function PublicBadge({userId}:{userId:string}){const [badge,setBadge]=useState('');useEffect(()=>{let active=true;const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;if(!supabase||!uuid.test(userId||'')){setBadge('');return()=>{active=false}}supabase.from('community_member_reputation').select('badge').eq('user_id',userId).maybeSingle().then(({data})=>{if(active&&data?.badge)setBadge(data.badge)});return()=>{active=false}},[userId]);return badge?<span className="community-badge public-community-badge">{badge}</span>:null}
+export function PublicBadge({userId}:{userId:string}){
+ const [badge,setBadge]=useState('');
+ useEffect(()=>{
+  let active=true;
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if(!supabase||!uuid.test(userId||'')){setBadge('');return()=>{active=false}}
+  supabase.from('community_member_reputation').select('badge').eq('user_id',userId).maybeSingle().then(({data})=>{if(active)setBadge(data?.badge||'')});
+  return()=>{active=false}
+ },[userId]);
+ if(!badge||badge==='New Contributor')return null;
+ const image=BADGE_ART[badge];
+ return <span className="community-badge public-community-badge">{image&&<img src={image} alt="" loading="lazy"/>}<span>{badge}</span></span>
+}
 
 export function ReportStatusHistory({reportId}:{reportId:string}){const [rows,setRows]=useState<any[]>([]);useEffect(()=>{let active=true;if(!supabase)return;supabase.from('report_status_history').select('id,old_status,new_status,note,created_at').eq('report_id',reportId).order('created_at',{ascending:false}).limit(12).then(({data})=>{if(active)setRows(data||[])});return()=>{active=false}},[reportId]);return <section className="report-history"><h3>Report status history</h3>{rows.length?rows.map(r=><div className="report-history-row" key={r.id}><span className="history-dot"/><div><b>{String(r.new_status||'updated').replace(/_/g,' ')}</b>{r.note&&<p>{r.note}</p>}<small>{new Date(r.created_at).toLocaleString()}</small></div></div>):<p className="muted">No status changes have been recorded yet.</p>}</section>}
 
