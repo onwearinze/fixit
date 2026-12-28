@@ -1,0 +1,70 @@
+/* Responsive Civic Champions podium — isolated from the rest of the leaderboard */
+.champions-stage{
+  position:relative;
+  isolation:isolate;
+  width:100%;
+  max-width:760px;
+  margin:10px auto 16px;
+  aspect-ratio:700 / 358;
+  overflow:hidden;
+  border-radius:18px;
+  background:#06452d;
+  box-shadow:0 14px 32px #06452d25;
+}
+.champions-stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.champions-stage-header{
+  position:absolute;z-index:2;top:0.5%;left:27%;width:46%;height:27%;
+  object-fit:contain;object-position:top center;pointer-events:none;
+}
+.champions-stage-cards{position:absolute;inset:0;z-index:1}
+.champions-card{position:absolute;bottom:4%;width:30%;height:auto;aspect-ratio:452 / 556}
+.champions-card-second{left:5%;width:30%;bottom:5%}
+.champions-card-first{left:33%;width:34%;bottom:0.5%;z-index:2}
+.champions-card-third{right:5%;width:30%;bottom:5%}
+.champions-card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.champions-card-live{
+  position:absolute;top:51%;left:8%;right:8%;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:#073e2a;text-align:center;min-width:0;
+}
+.champions-card-avatar{
+  width:clamp(23px,5.3vw,38px);height:clamp(23px,5.3vw,38px);
+  display:grid;place-items:center;border-radius:50%;
+  border:2px solid #e4c45c;background:linear-gradient(145deg,#e5f0e8,#aec9b7);
+  color:#14583a;box-shadow:0 2px 7px #173e2525;
+}
+.champions-card-avatar svg{width:68%;height:68%;stroke-width:1.9}
+.champions-card-name{
+  display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:clamp(7px,1.65vw,12px);line-height:1.25;font-weight:900;color:#073e2a;
+}
+.champions-card-points{
+  display:block;white-space:nowrap;font-size:clamp(9px,1.9vw,14px);
+  line-height:1.2;font-weight:900;color:#075c37;
+}
+.champions-card-points small{font-size:.68em;font-weight:500;color:#385b49}
+.champions-card-first .champions-card-live{top:51.5%;left:7%;right:7%;gap:3px}
+.champions-card-first .champions-card-avatar{
+  width:clamp(27px,6.5vw,46px);height:clamp(27px,6.5vw,46px);
+  border-width:2px;background:linear-gradient(145deg,#f0d991,#bd8a2c);color:#fff;
+}
+.champions-card-first .champions-card-name{font-size:clamp(8px,1.9vw,14px)}
+.champions-card-first .champions-card-points{font-size:clamp(10px,2.2vw,16px)}
+.theme-dark .champions-stage{box-shadow:0 14px 32px #0005}
+@media(max-width:520px){
+  .champions-stage{border-radius:12px;margin:8px auto 13px}
+  .champions-card-live{top:51%;gap:1px;left:6%;right:6%}
+  .champions-card-avatar{width:clamp(20px,6vw,29px);height:clamp(20px,6vw,29px);border-width:1.5px}
+  .champions-card-name{font-size:clamp(7px,2vw,9px)}
+  .champions-card-points{font-size:clamp(8px,2.3vw,10px)}
+  .champions-card-first .champions-card-live{top:51.5%;gap:2px}
+  .champions-card-first .champions-card-avatar{width:clamp(24px,7vw,34px);height:clamp(24px,7vw,34px)}
+  .champions-card-first .champions-card-name{font-size:clamp(7px,2.2vw,10px)}
+  .champions-card-first .champions-card-points{font-size:clamp(9px,2.5vw,11px)}
+}
+@media(max-width:360px){
+  .champions-card-second{left:4%;width:31%}
+  .champions-card-first{left:32%;width:36%}
+  .champions-card-third{right:4%;width:31%}
+  .champions-stage-header{left:25%;width:50%}
+}

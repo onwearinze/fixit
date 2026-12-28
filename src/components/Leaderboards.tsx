@@ -1,12 +1,19 @@
 import {useCallback,useEffect,useState} from 'react';
-import {Award,CalendarDays,Flame,Medal,RefreshCw,Star,Trophy,UserRound,Users,Zap} from 'lucide-react';
+import {Award,CalendarDays,Flame,RefreshCw,Star,Trophy,UserRound,Users,Zap} from 'lucide-react';
 import {supabase} from '../lib/supabase';
+import './leaderboard-champions.css';
 
 type Scope='national'|'state';
 type Entry={position:number;label:string;is_me:boolean;qualifying_points:number;best_main_streak:number;best_power_streak:number;power_activity_days:number;combined_score:number};
 type Board={scope:Scope;scope_key:string;leaderboard_date:string|null;top:Entry[];me:Entry|null};
 const number=(n:number)=>Number(n||0).toLocaleString('en-NG');
 const dateLabel=(value:string|null)=>value?new Date(`${value}T12:00:00+01:00`).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}):'Awaiting first snapshot';
+
+const podiumAssets={
+ first:'/assets/leaderboard-champions/champion-card.png',
+ second:'/assets/leaderboard-champions/runner-up-card.png',
+ third:'/assets/leaderboard-champions/third-place-card.png'
+} as const;
 
 export function Leaderboards({state,verified}:{state:string;verified:boolean}){
  const [scope,setScope]=useState<Scope>('national');
@@ -25,14 +32,27 @@ export function Leaderboards({state,verified}:{state:string;verified:boolean}){
  const podium=[rows[1],rows[0],rows[2]];
  const me=board?.me||rows.find(row=>row.is_me)||null;
  const highest=(key:'best_main_streak'|'best_power_streak'|'power_activity_days'|'qualifying_points')=>rows.reduce((value,row)=>Math.max(value,row[key]||0),0);
- const rankLabel=(position:number)=>position===1?'Champion':position===2?'Runner-up':'Third place';
+ const cardPosition=(position:number)=>position===1?'first':position===2?'second':'third';
  return <section className="leaderboard-page">
   <div className="leaderboard-intro"><div className="leaderboard-emblem"><Trophy size={30}/></div><div><span className="eyebrow">FIXIT COMMUNITY HONOURS</span><h2>National &amp; State Civic Champions</h2><p>Honouring verified members driving positive change across Nigeria.</p></div></div>
   {!verified?<div className="leaderboard-empty"><Award size={28}/><h3>Verify your locality to join</h3><p>Leaderboards are limited to locality-verified members. Complete verification from My profile to participate.</p></div>:<>
    <div className="leaderboard-controls"><div className="leaderboard-switch" role="tablist" aria-label="Leaderboard scope"><button role="tab" aria-selected={scope==='national'} className={scope==='national'?'active':''} onClick={()=>setScope('national')}>🇳🇬 National</button><button role="tab" aria-selected={scope==='state'} className={scope==='state'?'active':''} onClick={()=>setScope('state')}>⌖ {state||'My state'}</button><button className="leaderboard-refresh" onClick={()=>void load()} disabled={busy} aria-label="Refresh leaderboard"><RefreshCw size={16}/></button></div></div>
    <div className="leaderboard-meta"><span>{board?.scope_key|| (scope==='national'?'Nigeria':state)} leaderboard</span><span>Daily snapshot · {dateLabel(board?.leaderboard_date||null)}</span></div>
    {busy?<div className="leaderboard-empty">Loading verified rankings…</div>:error?<div className="leaderboard-empty"><p>{error}</p><button className="btn btn-outline btn-small" onClick={()=>void load()}>Try again</button></div>:<>
-    {rows.length>=3&&<div className="leaderboard-podium-shell"><div className="leaderboard-podium-heading"><span>THE CIVIC CHAMPIONS</span><Trophy size={20}/></div><div className="leaderboard-podium" aria-label="Top three">{podium.map((row,index)=>row&&<div key={row.position} className={`podium-place ${index===1?'first':index===0?'second':'third'}`}><span className="podium-medal">{index===1?<Trophy size={27}/>:<Medal size={23}/>}</span><span className="podium-avatar"><UserRound size={index===1?34:27}/></span><b>{row.label}</b><strong>{row.position}</strong><small>{rankLabel(row.position)}</small><span className="podium-points">{number(row.qualifying_points)} <small>points</small></span></div>)}</div></div>}
+    {rows.length>=3&&<div className="champions-stage" aria-label="The Civic Champions top three">
+      <img className="champions-stage-bg" src="/assets/leaderboard-champions/leaderboard-podium-bg.png" alt="" aria-hidden="true"/>
+      <img className="champions-stage-header" src="/assets/leaderboard-champions/leaderboard-champions-header.png" alt="The Civic Champions" />
+      <div className="champions-stage-cards">
+       {podium.map(row=>row&&<article key={row.position} className={`champions-card champions-card-${cardPosition(row.position)}`}>
+        <img className="champions-card-art" src={podiumAssets[cardPosition(row.position)]} alt="" aria-hidden="true"/>
+        <div className="champions-card-live">
+         <span className="champions-card-avatar"><UserRound aria-hidden="true"/></span>
+         <b className="champions-card-name" title={row.label}>{row.label}</b>
+         <span className="champions-card-points">{number(row.qualifying_points)} <small>points</small></span>
+        </div>
+       </article>)}
+      </div>
+     </div>}
     <div className="leaderboard-stat-strip">
      <div className="leaderboard-stat"><Users/><b>{number(rows.length)}</b><span>Members</span></div>
      <div className="leaderboard-stat"><Flame/><b>{number(highest('best_main_streak'))}d</b><span>Main best</span></div>
