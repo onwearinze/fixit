@@ -987,10 +987,10 @@ export default {
   ): Promise<void> {
     ctx.waitUntil(
       refreshManualTwo(env).then(count => {
-        console.log("Manual 2 daily refresh completed:", count, "chunks");
+        console.log("public report data daily refresh completed:", count, "chunks");
       }).catch(error => {
         console.error(
-          "Manual 2 daily refresh failed; previous snapshot retained:",
+          "Public report data refresh failed; previous data retained:",
           error instanceof Error ? error.message : "unknown error",
         );
       }),
@@ -1043,7 +1043,7 @@ export default {
 
         if (!adminResponse.ok) {
           console.error(
-            "Manual 2 admin authorization check failed:",
+            "public report data admin authorization check failed:",
             adminResponse.status,
             (await adminResponse.text()).slice(0, 500),
           );
@@ -1056,15 +1056,15 @@ export default {
         }
 
         if (!env.SUPABASE_SERVICE_ROLE_KEY) {
-          return json({ error: "Manual 2 refresh is not configured." }, 503, headers);
+          return json({ error: "public report data refresh is not configured." }, 503, headers);
         }
 
         ctx.waitUntil(
           refreshManualTwo(env).then(count => {
-            console.log("Manual 2 initial refresh completed:", count, "chunks");
+            console.log("public report data initial refresh completed:", count, "chunks");
           }).catch(error => {
             console.error(
-              "Manual 2 initial refresh failed; previous snapshot retained:",
+              "Initial public report data refresh failed; previous data retained:",
               error instanceof Error ? error.message : "unknown error",
             );
           }),
@@ -1073,14 +1073,14 @@ export default {
         return json({
           ok: true,
           accepted: true,
-          message: "Manual 2 refresh started. Check the snapshot table for completion.",
+          message: "Public report data refresh started. Check the refresh status for completion.",
         }, 202, headers);
       } catch (error) {
         console.error(
-          "Manual 2 refresh trigger failed:",
+          "public report data refresh trigger failed:",
           error instanceof Error ? error.message : "unknown error",
         );
-        return json({ error: "Manual 2 refresh could not be started." }, 500, headers);
+        return json({ error: "public report data refresh could not be started." }, 500, headers);
       }
     }
 
@@ -1277,7 +1277,7 @@ export default {
 
       const contextualMessage = resolveFollowUp(message, history);
 
-      // Fast path: exact report counts come directly from Manual 2.
+      // Fast path: exact report counts come directly from public report data.
       const fastReportCountQuery =
         /\b(how many|number of|total number|count of|count)\b/i.test(contextualMessage) &&
         /\b(report|reports|reported issue|reported need)\b/i.test(contextualMessage);
@@ -1305,15 +1305,15 @@ export default {
 
             return json({
               reply: [
-                `The current Manual 2 snapshot contains ${count} matching public report${count === 1 ? "" : "s"}.`,
+                `The latest available public report data contains ${count} matching public report${count === 1 ? "" : "s"}.`,
                 locationLine,
-                count > 0 ? "Matching reports:" : "No matching reports are present in this snapshot.",
+                count > 0 ? "Matching reports:" : "No matching public reports are currently available.",
                 details,
               ].filter(Boolean).join("\n\n"),
               intent: "public-report-count",
               evidence: [{
                 id: "manual-two-structured-public-reports",
-                title: "Manual 2 structured public report records",
+                title: "public report data structured public report records",
                 score: 1,
               }],
               confidence: 1,
@@ -1351,7 +1351,7 @@ export default {
         contextualMessage,
       ).catch(error => {
         console.error(
-          "Manual 2 retrieval unavailable:",
+          "public report data retrieval unavailable:",
           error instanceof Error ? error.message : "unknown error",
         );
         return [] as KnowledgeEntry[];
@@ -1363,7 +1363,7 @@ export default {
       const structuredReportKnowledgePromise = structuredReportQuery
         ? searchManualTwoReports(env, contextualMessage).catch(error => {
             console.error(
-              "Manual 2 structured report retrieval unavailable; retaining live fallback:",
+              "public report data structured report retrieval unavailable; retaining live fallback:",
               error instanceof Error ? error.message : "unknown error",
             );
             return [] as KnowledgeEntry[];
@@ -1427,11 +1427,11 @@ export default {
           .join("\n\n");
 
         const reply = [
-          `I checked the current Manual 2 snapshot. It contains ${exactCount} matching public report${exactCount === 1 ? "" : "s"}.`,
+          `I checked the latest available public report data. It contains ${exactCount} matching public report${exactCount === 1 ? "" : "s"}.`,
           locationLine,
           exactCount > 0
             ? "Matching reports:"
-            : "No matching reports are present in this snapshot.",
+            : "No matching public reports are currently available.",
           reportDetails,
         ].filter(Boolean).join("\n\n");
 
@@ -1440,7 +1440,7 @@ export default {
           intent: "public-report-count",
           evidence: [{
             id: "manual-two-structured-public-reports",
-            title: "Manual 2 structured public report records",
+            title: "public report data structured public report records",
             score: 1,
           }],
           confidence: 1,
