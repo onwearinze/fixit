@@ -102,7 +102,7 @@ function StreakCard({title,days,longest,enabled,kind}:{title:string;days:number;
  </article>;
 }
 
-export function DailyCivicRewards({userId,onNavigate,flash}:{userId:string|null;onNavigate:(tab:Destination)=>void;flash:(message:string)=>void}){
+export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{userId:string|null;onNavigate:(tab:Destination)=>void;flash:(message:string)=>void;showTasks?:boolean}){
  const [progress,setProgress]=useState<RewardProgress|null>(null);
  const [loading,setLoading]=useState(false);
  const flashRef=useRef(flash);
@@ -138,7 +138,7 @@ export function DailyCivicRewards({userId,onNavigate,flash}:{userId:string|null;
     <StreakCard title="Main Streak" days={progress.main_streak?.current_streak||0} longest={progress.main_streak?.longest_streak||0} enabled={progress.main_streak_enabled} kind="main"/>
     <StreakCard title="Power Streak" days={progress.power_streak?.current_streak||0} longest={progress.power_streak?.longest_streak||0} enabled={progress.power_streak_enabled} kind="power"/>
    </div>
-   <div className="dcr-task-panel">
+   {showTasks&&<div className="dcr-task-panel">
     <div className="dcr-task-heading">
      <div><span className="eyebrow">TODAY · {progress.local_date}</span><h3>Daily Civic Tasks</h3><p>Complete the three tasks selected for today.</p></div>
      <div className="dcr-task-total"><b>{progress.daily_tasks?.completed_count||0}/3</b><small>completed</small></div>
@@ -157,7 +157,7 @@ export function DailyCivicRewards({userId,onNavigate,flash}:{userId:string|null;
      <div className="dcr-task-footer"><span><Gift size={17}/> Earn 1, 2 and 3 points as you complete each task.</span><b>{progress.daily_tasks?.points_earned||0}/6 points</b></div>
      <img className="dcr-task-wave" src={asset('rewards/reward-wave-accent.png')} alt=""/>
     </>:<p className="dcr-paused">Daily Civic Tasks are temporarily paused by FixIt administrators.</p>}
-   </div>
+   </div>}
   </>}
  </section>;
 }
