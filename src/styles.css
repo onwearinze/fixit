@@ -1090,3 +1090,16 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
  .podium-place b{font-size:9px}
  .mobile-member-metrics{gap:9px}
 }
+
+/* Compact, privacy-conscious admin audit summaries */
+.audit-summary-row{padding:9px 0;min-height:42px}
+.audit-summary-row b{font-size:11px}
+.audit-summary-row small{font-size:9px;color:#89958c;margin-top:3px}
+.audit-count{flex:0 0 auto;min-width:25px;height:25px;padding:0 7px;border-radius:20px;background:#edf5ef;color:#286344;display:grid;place-items:center;font-size:10px;font-weight:800}
+.audit-details{margin:8px 0 18px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fbfdfb}
+.audit-details summary{cursor:pointer;color:#286344;font-size:10px;font-weight:800;list-style-position:inside}
+.audit-detail-row{padding:9px 0}
+.audit-detail-row b{font-size:10px}
+.audit-detail-row small{font-size:9px;overflow-wrap:anywhere}
+.audit-technical{display:none}
+.audit-details[open] .audit-technical{display:block;color:#9aa49d;font-size:8px}
