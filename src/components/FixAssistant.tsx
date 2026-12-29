@@ -150,6 +150,12 @@ export function FixAssistant({ userId }: { userId: string | null }) {
     setPosition(p => { const c = clamp(p.x, p.y); localStorage.setItem('fix-ai-position', JSON.stringify(c)); return c; });
   }
 
+  useEffect(() => {
+    const open = () => { setVisible(true); setMinimized(false); };
+    window.addEventListener('fixit-open-fix-assistant', open);
+    return () => window.removeEventListener('fixit-open-fix-assistant', open);
+  }, []);
+
   async function saveSettings() {
     if (!supabase || !userId) return;
     setSavingSettings(true); setError('');
@@ -213,6 +219,7 @@ export function FixAssistant({ userId }: { userId: string | null }) {
       if (!response.ok) throw new Error(payload.error || `Fix could not respond (${response.status}).`);
       const answer = String(payload.reply || '').trim();
       if (!answer) throw new Error('Fix returned an empty response. Please try again.');
+      window.dispatchEvent(new CustomEvent('fixit-fix-question-answered', { detail: { question: prompt } }));
       const reply: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: answer };
       setMessages(old => [...old, reply]);
       if (historyEnabled && conversationId) {

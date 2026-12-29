@@ -1,0 +1,786 @@
+{
+  "status": "APPROVED BY USER — PUBLISHED IN LIVE DATABASE",
+  "source": "Existing FixIt Complete Guide and current platform rules",
+  "questions": [
+    {
+      "topic": "safe_evidence",
+      "question": "What should you upload as report evidence?",
+      "options": [
+        "A clear, authentic photo related to the reported issue",
+        "A screenshot of someone’s private messages",
+        "A photo of an unrelated event",
+        "A document containing another person’s identity number"
+      ],
+      "correct_option": 0,
+      "explanation": "Use authentic evidence that directly relates to the community need.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "What is the safest approach when a photograph shows identifiable people?",
+      "options": [
+        "Upload it without checking",
+        "Obtain an appropriate basis and consent, or avoid uploading it",
+        "Add their phone numbers to the caption",
+        "Tag them publicly"
+      ],
+      "correct_option": 1,
+      "explanation": "Avoid identifiable images of people unless you have an appropriate basis and consent.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "Which item should not be uploaded as public report evidence?",
+      "options": [
+        "A photograph of a damaged public road",
+        "A photograph of a broken borehole",
+        "A private identity document",
+        "A photograph of a public facility"
+      ],
+      "correct_option": 2,
+      "explanation": "Do not upload private identity documents or sensitive personal information.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "What should you do before submitting evidence?",
+      "options": [
+        "Check that it is relevant and contains no private information",
+        "Add personal phone numbers",
+        "Include every file on your phone",
+        "Use an unrelated image"
+      ],
+      "correct_option": 0,
+      "explanation": "Review each file for relevance and personal information before submitting.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "What does the upload limit shown in the report form mean?",
+      "options": [
+        "It can be ignored",
+        "Each selected file must meet the displayed size and type limits",
+        "Only PDFs are accepted",
+        "The limit applies to the report title"
+      ],
+      "correct_option": 1,
+      "explanation": "The report form displays the permitted evidence types and file-size limits.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "Which is an appropriate report photograph?",
+      "options": [
+        "A clear image of the reported damaged public facility",
+        "A stranger’s medical record",
+        "A private bank statement",
+        "An unrelated selfie"
+      ],
+      "correct_option": 0,
+      "explanation": "Evidence should document the reported issue, not expose unrelated private records.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "Should you add private contact details to a public report?",
+      "options": [
+        "Yes, always",
+        "Only if the report is urgent",
+        "No, avoid personal contact details",
+        "Only in the title"
+      ],
+      "correct_option": 2,
+      "explanation": "FixIt warns users not to include private addresses or personal contact details.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "What should you do if a photo contains sensitive information in the background?",
+      "options": [
+        "Upload it anyway",
+        "Choose another photo or remove the sensitive information before upload",
+        "Post the information in the description",
+        "Share it publicly first"
+      ],
+      "correct_option": 1,
+      "explanation": "Do not expose sensitive information through evidence images.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "Why should evidence be authentic?",
+      "options": [
+        "It helps reviewers assess the actual issue",
+        "It makes the report look popular",
+        "It guarantees verification",
+        "It awards extra points"
+      ],
+      "correct_option": 0,
+      "explanation": "Authentic evidence helps people assess the reported community need.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "Can an image alone guarantee that a report will be verified?",
+      "options": [
+        "Yes",
+        "No, reports are subject to the platform review process",
+        "Only if it is high resolution",
+        "Only if shared widely"
+      ],
+      "correct_option": 1,
+      "explanation": "Evidence supports a report but does not replace independent review.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "What is a safe choice when you lack permission to publish someone’s identifiable image?",
+      "options": [
+        "Upload it anyway",
+        "Avoid uploading it or use non-identifying evidence",
+        "Add their name",
+        "Ask others to repost it"
+      ],
+      "correct_option": 1,
+      "explanation": "Do not publish identifiable images without an appropriate basis and consent.",
+      "status": "published"
+    },
+    {
+      "topic": "safe_evidence",
+      "question": "Which files does the report form currently describe as supported?",
+      "options": [
+        "JPG, PNG and WEBP images",
+        "Any executable file",
+        "Audio only",
+        "Password-protected archives"
+      ],
+      "correct_option": 0,
+      "explanation": "The report form specifies JPG, PNG and WEBP images.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "When should you support a report?",
+      "options": [
+        "When it describes a genuine need deserving attention",
+        "Whenever the reporter is your friend",
+        "To earn points without reading",
+        "To oppose every challenge"
+      ],
+      "correct_option": 0,
+      "explanation": "Support a genuine community need after reviewing the report.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "When is a challenge appropriate?",
+      "options": [
+        "When you disagree with the reporter personally",
+        "When information appears inaccurate, duplicated, misleading or resolved",
+        "Whenever a report is popular",
+        "To punish a user"
+      ],
+      "correct_option": 1,
+      "explanation": "Challenge should identify a specific evidence-based concern.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "What should a challenge reason contain?",
+      "options": [
+        "Threats",
+        "A specific explanation of the concern",
+        "An unrelated political opinion",
+        "A phone number"
+      ],
+      "correct_option": 1,
+      "explanation": "Challenges should be specific and evidence-minded, not abusive.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "Can you change your report vote after submitting it?",
+      "options": [
+        "Yes, repeatedly",
+        "No, the vote is final",
+        "Only after sharing",
+        "Only by creating another account"
+      ],
+      "correct_option": 1,
+      "explanation": "Each account may support or challenge a report only once.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "Does community support automatically verify a report?",
+      "options": [
+        "Yes",
+        "No, support does not replace independent verification",
+        "Only after ten votes",
+        "Only for urgent reports"
+      ],
+      "correct_option": 1,
+      "explanation": "Community votes indicate local support but do not replace independent verification.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "What should you do before supporting or challenging?",
+      "options": [
+        "Read the report",
+        "Share it without opening",
+        "Guess from the title",
+        "Ask another user to vote for you"
+      ],
+      "correct_option": 0,
+      "explanation": "Read the report and its evidence before taking action.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "What is an inappropriate reason to challenge?",
+      "options": [
+        "A documented duplicate",
+        "A specific factual error",
+        "Personal retaliation against the reporter",
+        "A resolved issue"
+      ],
+      "correct_option": 2,
+      "explanation": "Do not use challenges to harass, threaten or retaliate.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "Are individual report authors publicly named?",
+      "options": [
+        "Always",
+        "No, identity is limited to reduce harassment",
+        "Only to challengers",
+        "Only on leaderboards"
+      ],
+      "correct_option": 1,
+      "explanation": "Report authors are not publicly named to reduce harassment.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "Can you support your own report?",
+      "options": [
+        "Yes, to increase its score",
+        "No, the system prevents self-voting",
+        "Only after verification",
+        "Only once a week"
+      ],
+      "correct_option": 1,
+      "explanation": "The platform prevents authors from voting on their own report.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "What happens if a report is rejected?",
+      "options": [
+        "All activity remains automatically qualifying",
+        "Some report-related points may be reversed under the rules",
+        "The report becomes an official poll",
+        "All voters are banned"
+      ],
+      "correct_option": 1,
+      "explanation": "Some report-related points may be reversed if a report is rejected.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "Should a challenge include a clear reason?",
+      "options": [
+        "Yes",
+        "No",
+        "Only if anonymous",
+        "Only if the report has a photo"
+      ],
+      "correct_option": 0,
+      "explanation": "A challenge must include a specific reason within the form’s stated limits.",
+      "status": "published"
+    },
+    {
+      "topic": "support_challenge",
+      "question": "Is a support vote the same as independent fact-checking?",
+      "options": [
+        "Yes",
+        "No",
+        "Only for verified residents",
+        "Only for state-wide reports"
+      ],
+      "correct_option": 1,
+      "explanation": "Support is a civic participation action, not independent verification.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "What does locality verification establish?",
+      "options": [
+        "Your geographic eligibility for location-based participation",
+        "That every report you submit is true",
+        "Your government employment",
+        "Your voting preference"
+      ],
+      "correct_option": 0,
+      "explanation": "Locality verification establishes geographic eligibility, not the accuracy of every report.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "What does LGA verification confirm?",
+      "options": [
+        "Your Local Government Area",
+        "Your bank account",
+        "Your political party",
+        "Your age"
+      ],
+      "correct_option": 0,
+      "explanation": "LGA verification confirms the declared Local Government Area.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "What does Community verification confirm?",
+      "options": [
+        "A more specific locality",
+        "Your phone model",
+        "Your employment",
+        "Your preferred poll option"
+      ],
+      "correct_option": 0,
+      "explanation": "Community verification confirms a more specific locality than LGA verification.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "Does a verified badge mean every report by that member is verified?",
+      "options": [
+        "Yes",
+        "No",
+        "Only reports with photos",
+        "Only reports shared twice"
+      ],
+      "correct_option": 1,
+      "explanation": "Account locality verification and report verification are different things.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "What should your declared residence represent?",
+      "options": [
+        "Where you actually live",
+        "A location with more rewards",
+        "A popular state",
+        "A random address"
+      ],
+      "correct_option": 0,
+      "explanation": "Use accurate residence information and do not claim a locality where you do not reside.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "What may happen after saving a profile edit?",
+      "options": [
+        "Locality verification is cleared and must be requested again",
+        "All points are deleted",
+        "Your account becomes an admin",
+        "Nothing ever changes"
+      ],
+      "correct_option": 0,
+      "explanation": "Saving a profile edit clears locality verification under the current profile rules.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "How often are profile edits restricted?",
+      "options": [
+        "Every day",
+        "Once every 180 days",
+        "Every hour",
+        "Unlimited times"
+      ],
+      "correct_option": 1,
+      "explanation": "Profile editing is subject to a 180-day restriction.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "What should you do if automatic GPS verification cannot confirm your locality?",
+      "options": [
+        "Use the manual request instructions",
+        "Enter a false location",
+        "Create another account",
+        "Disable all security"
+      ],
+      "correct_option": 0,
+      "explanation": "Follow the manual verification process if automatic GPS cannot confirm your location.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "Does a failed GPS check automatically mean rejection?",
+      "options": [
+        "Yes",
+        "No",
+        "Only at night",
+        "Only on Android"
+      ],
+      "correct_option": 1,
+      "explanation": "A failed GPS check does not by itself mean the account has been rejected.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "Why does FixIt use locality verification for some actions?",
+      "options": [
+        "To apply geographic eligibility and scope rules",
+        "To reveal private ballot choices",
+        "To guarantee a report outcome",
+        "To assign political affiliation"
+      ],
+      "correct_option": 0,
+      "explanation": "Locality verification helps enforce geographic participation rules.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "Can a poll have a geographic scope?",
+      "options": [
+        "Yes, read its eligibility and scope",
+        "No polls have scope",
+        "Only after voting",
+        "Only for admins"
+      ],
+      "correct_option": 0,
+      "explanation": "Read each poll’s displayed geographic scope and eligibility requirements.",
+      "status": "published"
+    },
+    {
+      "topic": "verification",
+      "question": "Does verified locality prove the accuracy of every submitted report?",
+      "options": [
+        "Yes",
+        "No",
+        "Only if the user has a badge",
+        "Only if the user has many points"
+      ],
+      "correct_option": 1,
+      "explanation": "Locality verification does not independently prove report accuracy.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "Should you share your FixIt password with another person?",
+      "options": [
+        "Yes, if trusted",
+        "No",
+        "Only with a referrer",
+        "Only in a report"
+      ],
+      "correct_option": 1,
+      "explanation": "Keep your password private.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "What should you do if you forget your password?",
+      "options": [
+        "Use the official password reset flow",
+        "Send it to an admin in chat",
+        "Create multiple accounts",
+        "Post it publicly"
+      ],
+      "correct_option": 0,
+      "explanation": "Use Forgot password and follow the secure reset link.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "What does two-factor authentication add?",
+      "options": [
+        "An additional account verification step",
+        "More report votes",
+        "A public profile",
+        "A referral code"
+      ],
+      "correct_option": 0,
+      "explanation": "Two-factor authentication adds another layer of account security.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "Should you share an authentication code?",
+      "options": [
+        "No",
+        "Yes, with anyone claiming to help",
+        "Only on social media",
+        "Only when a poll closes"
+      ],
+      "correct_option": 0,
+      "explanation": "Never disclose authentication codes or verification links.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "What is a safe response to an unexpected password-reset email?",
+      "options": [
+        "Check whether you requested it and do not share its link",
+        "Forward it to everyone",
+        "Post the link publicly",
+        "Ignore all account security"
+      ],
+      "correct_option": 0,
+      "explanation": "Treat account recovery links as private security credentials.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "Why enable device screen lock?",
+      "options": [
+        "It helps protect access to your signed-in account",
+        "It awards points",
+        "It verifies locality",
+        "It publishes reports"
+      ],
+      "correct_option": 0,
+      "explanation": "A device lock adds protection if someone else handles your phone.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "What should you do on a shared device after using FixIt?",
+      "options": [
+        "Sign out and avoid saving credentials",
+        "Leave the account open",
+        "Share the browser profile",
+        "Disable your password"
+      ],
+      "correct_option": 0,
+      "explanation": "Sign out on shared devices and do not save credentials where others can access them.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "Can an admin legitimately ask for your password?",
+      "options": [
+        "No",
+        "Yes, every week",
+        "Only by email",
+        "Only for a badge"
+      ],
+      "correct_option": 0,
+      "explanation": "Your password should never be shared with administrators or other users.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "What is the safest way to access FixIt?",
+      "options": [
+        "Use the official fixit9ja.org address",
+        "Follow unknown shortened links",
+        "Install files sent by strangers",
+        "Reuse a password from a public post"
+      ],
+      "correct_option": 0,
+      "explanation": "Use the official FixIt website and verify the address.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "What should you do if you suspect unauthorised account access?",
+      "options": [
+        "Secure the account and use the official support channel",
+        "Share your password",
+        "Create a public post with your codes",
+        "Ignore it"
+      ],
+      "correct_option": 0,
+      "explanation": "Protect your credentials and report suspected account compromise through official channels.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "Does a referral code replace account security?",
+      "options": [
+        "Yes",
+        "No",
+        "Only for verified accounts",
+        "Only for admins"
+      ],
+      "correct_option": 1,
+      "explanation": "Referral codes identify referrals; they are not authentication credentials.",
+      "status": "published"
+    },
+    {
+      "topic": "account_security",
+      "question": "Why should you use a unique password?",
+      "options": [
+        "To reduce the impact if another service is compromised",
+        "To earn a reward",
+        "To make reports public",
+        "To bypass 2FA"
+      ],
+      "correct_option": 0,
+      "explanation": "A unique password prevents a breach elsewhere from automatically exposing your FixIt account.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Are FixIt civic polls official government elections?",
+      "options": [
+        "Yes",
+        "No, they are platform exercises",
+        "Only when popular",
+        "Only when verified"
+      ],
+      "correct_option": 1,
+      "explanation": "FixIt polls and mock elections are not official government elections.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "What do poll results represent?",
+      "options": [
+        "FixIt participant responses",
+        "Every Nigerian resident",
+        "Official election results",
+        "Government policy"
+      ],
+      "correct_option": 0,
+      "explanation": "Poll results describe participation on FixIt, not the entire Nigerian population.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Are individual ballot choices public?",
+      "options": [
+        "Yes",
+        "No, individual choices remain private",
+        "Only for admins",
+        "Only after closing"
+      ],
+      "correct_option": 1,
+      "explanation": "Individual ballot choices remain private.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Why might small poll groups be hidden?",
+      "options": [
+        "To protect privacy",
+        "To increase votes",
+        "To change the result",
+        "To promote a candidate"
+      ],
+      "correct_option": 0,
+      "explanation": "Small demographic or geographic groups may be suppressed to protect privacy.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "What should you read before voting?",
+      "options": [
+        "Poll description, scope, dates and instructions",
+        "Only the poll title",
+        "Another user’s choice",
+        "A social media rumour"
+      ],
+      "correct_option": 0,
+      "explanation": "Review the poll scope and dates before participating.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Can you submit multiple ballots in one poll from one account?",
+      "options": [
+        "Yes",
+        "No, submit your own choice once",
+        "Only by refreshing",
+        "Only after sharing"
+      ],
+      "correct_option": 1,
+      "explanation": "The platform protects against duplicate participation in a poll.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "What does a poll closing date tell you?",
+      "options": [
+        "When participation ends",
+        "When your account expires",
+        "When a report is verified",
+        "When a referral qualifies"
+      ],
+      "correct_option": 0,
+      "explanation": "The closing date indicates when the poll stops accepting participation.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Does a large FixIt poll result prove the national public opinion?",
+      "options": [
+        "Yes",
+        "No, it reflects FixIt participants",
+        "Only if shared widely",
+        "Only if admins agree"
+      ],
+      "correct_option": 1,
+      "explanation": "FixIt poll results are not a representative survey of all Nigerians.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Should you try to manipulate poll participation?",
+      "options": [
+        "No",
+        "Yes, with duplicate accounts",
+        "Only for mock elections",
+        "Only after closing"
+      ],
+      "correct_option": 0,
+      "explanation": "Participate once and do not attempt to manipulate poll results.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Can poll results be shared publicly?",
+      "options": [
+        "Yes, through the poll’s public share control where available",
+        "Never",
+        "Only with ballot choices exposed",
+        "Only by revealing voter identities"
+      ],
+      "correct_option": 0,
+      "explanation": "Share the public poll link without exposing individual ballot choices.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "What does geographic scope determine?",
+      "options": [
+        "Which verified residents are eligible",
+        "Who can see passwords",
+        "How many badges exist",
+        "Whether a report is genuine"
+      ],
+      "correct_option": 0,
+      "explanation": "The poll scope sets geographic eligibility for participation.",
+      "status": "published"
+    },
+    {
+      "topic": "mock_polls",
+      "question": "Does voting in a FixIt mock poll cast a legal government ballot?",
+      "options": [
+        "Yes",
+        "No",
+        "Only for verified users",
+        "Only on election day"
+      ],
+      "correct_option": 1,
+      "explanation": "A FixIt mock poll is a platform exercise and does not cast a legal ballot.",
+      "status": "published"
+    }
+  ]
+}

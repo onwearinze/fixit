@@ -15,7 +15,7 @@ type RewardProgress={
  daily_tasks:{tasks:DailyTask[];completed_count:number;points_earned:number;maximum_points:number};
 };
 
-type Destination='home'|'explore'|'voting'|'profile'|'about'|'howitworks'|'completeguide';
+type Destination='home'|'explore'|'voting'|'profile'|'about'|'howitworks'|'completeguide'|'impact'|'leaderboard'|'privacy';
 const asset=(name:string)=>`${import.meta.env.BASE_URL}assets/${name}`;
 const taskAssets:Record<string,string>={
  referral_registration:'daily-tasks/refer-friend.png',
@@ -35,7 +35,8 @@ const taskAssets:Record<string,string>={
  get_locality_verified:'daily-tasks/locality-verified.png',
  update_gender:'daily-tasks/update-gender.png',
  add_date_of_birth:'daily-tasks/date-of-birth.png',
- vote_in_poll:'daily-tasks/vote-poll.png'
+ vote_in_poll:'daily-tasks/vote-poll.png',
+ open_impact_tracker:'daily-tasks/explore.png',view_state_leaderboard:'daily-tasks/explore.png',read_verified_report:'daily-tasks/report-vote.png',read_report_status_history:'daily-tasks/report-vote.png',filter_explore_category:'daily-tasks/explore.png',read_poll_scope:'daily-tasks/share-poll.png',view_voted_poll_results:'daily-tasks/share-poll.png',ask_fix_question:'daily-tasks/video-guide.png',read_privacy_policy:'daily-tasks/complete-guide.png',read_evidence_upload_guide:'daily-tasks/complete-guide.png',review_points_activity:'daily-tasks/main-streak.png',civic_safety_quiz:'daily-tasks/video-guide.png'
 };
 const taskDestinations:Record<string,Destination>={
  referral_registration:'profile',
@@ -55,7 +56,7 @@ const taskDestinations:Record<string,Destination>={
  get_locality_verified:'profile',
  update_gender:'profile',
  add_date_of_birth:'profile',
- vote_in_poll:'voting'
+ vote_in_poll:'voting',open_impact_tracker:'impact',view_state_leaderboard:'leaderboard',read_verified_report:'explore',read_report_status_history:'explore',filter_explore_category:'explore',read_poll_scope:'voting',view_voted_poll_results:'voting',ask_fix_question:'home',read_privacy_policy:'privacy',read_evidence_upload_guide:'completeguide',review_points_activity:'profile',civic_safety_quiz:'home'
 };
 const taskActionLabels:Record<string,string>={
  referral_registration:'Open referrals',
@@ -75,8 +76,9 @@ const taskActionLabels:Record<string,string>={
  get_locality_verified:'Verify locality',
  update_gender:'Update gender',
  add_date_of_birth:'Add date of birth',
- vote_in_poll:'Vote in a poll'
+ vote_in_poll:'Vote in a poll',open_impact_tracker:'Open Impact tracker',view_state_leaderboard:'View state leaderboard',read_verified_report:'Read a verified report',read_report_status_history:'Check report status history',filter_explore_category:'Filter Explore by category',read_poll_scope:'Read poll scope and closing date',view_voted_poll_results:'View results of a poll you voted in',ask_fix_question:'Ask Fix a question about FixIt',read_privacy_policy:'Read Privacy policy',read_evidence_upload_guide:'Read evidence-upload safety guide',review_points_activity:'Review recent points activity',civic_safety_quiz:'Take Civic Safety Quiz'
 };
+const taskTitles:Record<string,string>={open_impact_tracker:'Open the Impact tracker',view_state_leaderboard:'View your state leaderboard',read_verified_report:'Read a verified report',read_report_status_history:'Check a report’s status history',filter_explore_category:'Filter Explore by category',read_poll_scope:'Read a poll’s scope and closing date',view_voted_poll_results:'View results for a poll you voted in',ask_fix_question:'Ask Fix a question about FixIt',read_privacy_policy:'Read the Privacy policy',read_evidence_upload_guide:'Read the evidence-upload safety chapter',review_points_activity:'Review recent points activity',civic_safety_quiz:'Complete the Civic Safety Quiz'};
 const taskAccents=['#f59e0b','#f97316','#14b8a6','#8b5cf6','#22c55e','#a855f7','#0ea5e9','#3b82f6','#ec4899','#f59e0b','#06b6d4','#2563eb','#ef4444','#8b5cf6','#16a34a','#d946ef','#f97316','#0ea5e9'];
 
 function nextMilestone(days:number){
@@ -102,9 +104,18 @@ function StreakCard({title,days,longest,enabled,kind}:{title:string;days:number;
  </article>;
 }
 
+function CivicSafetyQuiz({onClose,onDone}:{onClose:()=>void;onDone:()=>void}){
+ const [state,setState]=useState<any>(null),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState<any>(null),[error,setError]=useState('');
+ const start=async()=>{if(!supabase)return;setBusy(true);const {data,error}=await supabase.rpc('start_civic_safety_quiz');if(error)setError(error.message);else{setState(data);setFeedback(null)}setBusy(false)};
+ const answer=async(index:number)=>{if(!supabase||!state?.attempt_id)return;setBusy(true);const {data,error}=await supabase.rpc('answer_civic_safety_quiz',{p_attempt_id:state.attempt_id,p_question_id:state.question.id,p_selected_option:index});if(error)setError(error.message);else{setFeedback(data);if(!data.complete)setState({...state,index:state.index+1,question:data.next_question});else setState({...state,result:data})}setBusy(false)};
+ useEffect(()=>{void start()},[]);
+ return <div className="dcr-quiz-backdrop"><section className="dcr-quiz" role="dialog" aria-modal="true" aria-label="Civic Safety Quiz"><button className="dcr-quiz-close" onClick={onClose}>Close</button><span className="eyebrow">FIXIT CIVIC SAFETY</span><h3>Civic Safety Quiz</h3>{error&&<p role="alert">{error}</p>}{busy&&!state&&<p>Preparing your questions…</p>}{state?.result?<><h4>{state.result.passed?'You passed!':'Attempt completed'}</h4><p>You scored {state.result.score}/3. {state.result.passed?'Your task completion has been recorded.':'You may use your one retry today if available.'}</p>{state.result.retry_available&&<button className="btn btn-primary" onClick={()=>{setState(null);setFeedback(null);void start()}}>Use one retry</button>}<button className="btn btn-outline" onClick={onDone}>Finish</button></>:state?.question?<><small>Question {(state.index||0)+1} of 3 · Attempt {state.attempt_no}</small><h4>{state.question.question}</h4><div className="dcr-quiz-options">{state.question.options.map((o:string,i:number)=><button key={i} disabled={busy||!!feedback} onClick={()=>void answer(i)}>{o}</button>)}</div>{feedback&&<><p className={feedback.correct?'is-correct':'is-wrong'}>{feedback.correct?'Correct.':'Not quite.'} {feedback.explanation}</p>{!feedback.complete&&<button className="btn btn-primary" disabled={busy} onClick={()=>setFeedback(null)}>Next question</button>}</>}</>:<p>{error||'Loading quiz…'}</p>}</section></div>
+}
+
 export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{userId:string|null;onNavigate:(tab:Destination)=>void;flash:(message:string)=>void;showTasks?:boolean}){
  const [progress,setProgress]=useState<RewardProgress|null>(null);
  const [loading,setLoading]=useState(false);
+ const [quizOpen,setQuizOpen]=useState(false);
  const flashRef=useRef(flash);
  useEffect(()=>{flashRef.current=flash;},[flash]);
 
@@ -117,7 +128,13 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
   setLoading(false);
  },[userId]);
 
+ const recordProof=useCallback(async(taskKey:string,proofRef:string,details:any={})=>{if(!supabase)return;const args={p_task_key:taskKey,p_proof_ref:proofRef,p_details:details};const first=await supabase.rpc('record_daily_civic_task_proof',args);if(first.error){flashRef.current(first.error.message);return}await new Promise(resolve=>window.setTimeout(resolve,8200));const second=await supabase.rpc('record_daily_civic_task_proof',args);if(second.error)flashRef.current(second.error.message);else{flashRef.current('Task progress recorded.');await refresh()}},[userId,refresh]);
+
  useEffect(()=>{void refresh();},[refresh]);
+ useEffect(()=>{
+  const handler=async(event:Event)=>{if(!supabase||!userId)return;const question=String((event as CustomEvent).detail?.question||'').trim();if(question.length<5)return;await recordProof('ask_fix_question','fix-assistant',{question});};
+  window.addEventListener('fixit-fix-question-answered',handler);return()=>window.removeEventListener('fixit-fix-question-answered',handler);
+ },[userId,refresh,recordProof]);
  useEffect(()=>{
   const handler=()=>{void refresh();};
   window.addEventListener('fixit-rewards-refresh',handler);
@@ -138,7 +155,7 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
     <StreakCard title="Main Streak" days={progress.main_streak?.current_streak||0} longest={progress.main_streak?.longest_streak||0} enabled={progress.main_streak_enabled} kind="main"/>
     <StreakCard title="Power Streak" days={progress.power_streak?.current_streak||0} longest={progress.power_streak?.longest_streak||0} enabled={progress.power_streak_enabled} kind="power"/>
    </div>
-   {showTasks&&<div className="dcr-task-panel">
+   {quizOpen&&<CivicSafetyQuiz onClose={()=>setQuizOpen(false)} onDone={()=>{setQuizOpen(false);void refresh();}}/>}{showTasks&&<div className="dcr-task-panel">
     <div className="dcr-task-heading">
      <div><span className="eyebrow">TODAY · {progress.local_date}</span><h3>Daily Civic Tasks</h3><p>Complete the three tasks selected for today.</p></div>
      <div className="dcr-task-total"><b>{progress.daily_tasks?.completed_count||0}/3</b><small>completed</small></div>
@@ -148,8 +165,9 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
      <div className="dcr-task-grid">
       {(progress.daily_tasks?.tasks||[]).map((task,index)=><article className={`dcr-task-card task-${index+1} ${task.completed?'is-complete':''}`} key={task.key} style={{'--task-accent':taskAccents[index%taskAccents.length]} as CSSProperties}>
        <div className="dcr-task-icon"><img src={asset(taskAssets[task.key]||'rewards/daily-task-icon.png')} alt=""/></div>
-       <div className="dcr-task-copy"><b>{task.title}</b><p>{task.description}</p><small>{task.completed?`Completed · +${task.points_awarded} points`:'Not completed yet'}</small>
-        {!task.completed&&taskDestinations[task.key]&&<button type="button" className="dcr-task-action" onClick={()=>onNavigate(taskDestinations[task.key])}>{taskActionLabels[task.key]||'Open'} <ArrowUpRight size={14}/></button>}
+       <div className="dcr-task-copy"><b>{taskTitles[task.key]||task.title}</b><p>{task.description}</p><small>{task.completed?`Completed · +${task.points_awarded} points`:'Not completed yet'}</small>
+        {!task.completed&&task.key==='civic_safety_quiz'&&<button type="button" className="dcr-task-action" onClick={()=>setQuizOpen(true)}>Start quiz <ArrowUpRight size={14}/></button>}
+        {!task.completed&&taskDestinations[task.key]&&task.key!=='civic_safety_quiz'&&<button type="button" className="dcr-task-action" onClick={async()=>{onNavigate(taskDestinations[task.key]);if(task.key==='ask_fix_question'){window.dispatchEvent(new Event('fixit-open-fix-assistant'));return;}if(!supabase)return;let ref=task.key,details:any={};if(task.key==='view_state_leaderboard')ref='state';if(task.key==='filter_explore_category')window.dispatchEvent(new Event('fixit-filter-explore-category'));if(task.key==='read_verified_report'){const {data}=await supabase.from('needs').select('id').in('status',['verified','verified_qualified']).limit(1).maybeSingle();if(!data){ref='fallback:verified-report-guide';onNavigate('completeguide')}else{ref=data.id;window.dispatchEvent(new CustomEvent('fixit-open-report-detail',{detail:{reportId:data.id}}))}}else if(task.key==='read_report_status_history'){const {data}=await supabase.from('needs').select('id').limit(1).maybeSingle();if(!data){ref='fallback:report-status-guide';onNavigate('completeguide')}else{ref=data.id;window.dispatchEvent(new CustomEvent('fixit-open-report-detail',{detail:{reportId:data.id}}))}}else if(task.key==='read_poll_scope'){const {data}=await supabase.from('voting_polls').select('id').eq('status','published').limit(1).maybeSingle();if(!data){ref='fallback:poll-scope-guide';onNavigate('completeguide')}else ref=data.id}else if(task.key==='view_voted_poll_results'){ref='';}else if(task.key==='filter_explore_category'){ref='Education'}await recordProof(task.key,ref,details);}}>{taskActionLabels[task.key]||'Open'} <ArrowUpRight size={14}/></button>}
        </div>
        <div className="dcr-task-check">{task.completed?<img src={asset('rewards/task-complete-icon.png')} alt="Completed"/>:<span aria-label="Not completed"/>}</div>
       </article>)}
