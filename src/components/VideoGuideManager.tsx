@@ -50,66 +50,32 @@ export function HowItWorksPage({onShare,userId}:{onShare?:()=>void;userId?:strin
  const frameRefs=useRef<Record<string,HTMLIFrameElement|null>>({});
  useEffect(()=>{let live=true;(async()=>{if(!supabase){setLoading(false);return}const [{data},{data:setting}]=await Promise.all([supabase.from('fixit_video_guides').select('id,title,description,embed_url,sort_order,is_published,created_at').eq('is_published',true).order('sort_order').order('created_at'),supabase.from('fixit_video_settings').select('layout,columns,tile_size').eq('id',1).maybeSingle()]);if(!live)return;setRows((data||[]) as Guide[]);if(setting)setLayout({layout:setting.layout||'grid',columns:setting.columns||2,tile_size:setting.tile_size||'medium'});setLoading(false)})();return()=>{live=false}},[]);
  useEffect(()=>{
-  if(!userId||!supabase||!rows.length)return;
-  let disposed=false;
-  const players:VimeoPlayer[]=[];
-  const listeners:Array<{player:VimeoPlayer;time:(event:{seconds:number;duration:number})=>void;seek:(event:{seconds:number})=>void}>=[];
-  void loadVimeoSdk().then(()=>{
-  const Vimeo=window.Vimeo;
-  if(disposed||!Vimeo?.Player)return;
-  for(const row of rows){
-   const iframe=frameRefs.current[row.id];
-   if(!iframe)continue;
-   const player=new Vimeo.Player(iframe);
-   players.push(player);
-   let sessionId:string|null=null;
-   let watchedSeconds=0;
-   let lastPosition:number|null=null;
-   let lastSentSeconds=0;
-   let durationSeconds=0;
-   let completionReported=false;
-   const onTime=async(event:{seconds:number;duration:number})=>{
-    if(disposed||!supabase)return;
-    if(Number.isFinite(event.duration)&&event.duration>0)durationSeconds=Math.ceil(event.duration);
-    if(lastPosition!==null){
-     const delta=event.seconds-lastPosition;
-     if(delta>0&&delta<=2.5)watchedSeconds+=delta;
-    }
-    lastPosition=event.seconds;
-    if(!sessionId||!durationSeconds)return;
-    const reached=watchedSeconds>=durationSeconds*.8;
-    if(watchedSeconds-lastSentSeconds<5&&!reached)return;
-    lastSentSeconds=watchedSeconds;
-    const {data,error}=await supabase.rpc('record_daily_civic_video_watch_progress',{
-     p_session_id:sessionId,
-     p_watched_seconds:Math.min(durationSeconds,Math.floor(watchedSeconds)),
-     p_duration_seconds:durationSeconds
-    });
-    if(!disposed&&!error&&data?.completed&&!completionReported){
-     completionReported=true;
-     window.dispatchEvent(new Event('fixit-rewards-refresh'));
-    }
+  if(!userId||!supabase)return;
+  let live=true;
+  let elapsed=0;
+  let timer:number|undefined;
+  let completed=false;
+  try{if(window.sessionStorage.getItem('fixit-daily-guide-visit')!=='1')return;window.sessionStorage.removeItem('fixit-daily-guide-visit')}catch{return}
+  const start=async()=>{
+   const {data,error}=await supabase!.rpc('start_daily_civic_guide_page_visit');
+   if(!live)return;
+   if(error){console.warn('Daily guide visit could not start:',error.message);return;}
+   if(data?.completed){window.dispatchEvent(new Event('fixit-rewards-refresh'));return;}
+   if(!data?.session_id){console.warn('Daily guide visit could not start: no session returned');return;}
+   const tick=async()=>{
+    if(!live||completed||document.visibilityState!=='visible')return;
+    elapsed+=1;
+    if(elapsed<30)return;
+    completed=true;
+    if(timer!==undefined)window.clearInterval(timer);
+    const {data:result,error:finishError}=await supabase!.rpc('complete_daily_civic_guide_page_visit',{p_session_id:data.session_id});
+    if(live&&!finishError&&result?.completed)window.dispatchEvent(new Event('fixit-rewards-refresh'));
+    else if(live&&finishError)console.warn('Daily guide visit could not complete:',finishError.message);
    };
-   const onSeek=(event:{seconds:number})=>{lastPosition=event.seconds;};
-   player.on('timeupdate',onTime);
-   player.on('seeked',onSeek);
-   listeners.push({player,time:onTime,seek:onSeek});
-   void player.ready().then(async()=>{
-    if(disposed||!supabase)return;
-    const {data,error}=await supabase.rpc('start_daily_civic_video_watch',{p_guide_id:row.id});
-    if(error){console.warn('Daily video task tracking:',error.message);return;}
-    sessionId=data?.session_id||null;
-    watchedSeconds=Number(data?.watched_seconds)||0;
-    lastSentSeconds=watchedSeconds;
-    durationSeconds=Number(data?.duration_seconds)||0;
-    if(data?.completed&&!completionReported){
-     completionReported=true;
-     window.dispatchEvent(new Event('fixit-rewards-refresh'));
-    }
-   }).catch(error=>console.warn('Vimeo player could not be initialised:',error));
-  }
-  }).catch(error=>console.warn('Vimeo player SDK could not be loaded:',error));
-  return()=>{disposed=true;for(const item of listeners){item.player.off('timeupdate',item.time);item.player.off('seeked',item.seek)}for(const player of players){void player.destroy().catch(()=>undefined)}};
- },[rows,userId]);
+   timer=window.setInterval(()=>{void tick()},1000);
+  };
+  void start();
+  return()=>{live=false;if(timer!==undefined)window.clearInterval(timer);};
+ },[userId]);
  return <section className="how-it-works-page"><div className="page-heading"><span className="eyebrow">FIXIT LEARNING CENTRE</span><h1>How it works</h1><p>Short video guides to help you use FixIt 9ja confidently and participate in your community.</p>{onShare&&<div className="section-share-row"><button type="button" className="btn btn-outline btn-small section-share-button" onClick={onShare}>Share section</button></div>}</div>{loading?<p className="muted">Loading video guides…</p>:!rows.length?<div className="empty-state"><h3>Video guides are coming soon</h3><p>We are preparing helpful walkthroughs for reporting needs, locality verification and community participation.</p></div>:<div className={`howto-video-list howto-${layout.layout}`} style={{'--guide-columns':layout.columns||2} as CSSProperties}>{rows.map(row=><article className={`howto-video howto-${layout.tile_size||'medium'}`} key={row.id}><div className="howto-player"><iframe ref={element=>{frameRefs.current[row.id]=element}} src={row.embed_url} title={row.title} loading="lazy" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div><div className="howto-video-copy"><h3>{row.title}</h3>{row.description&&<p>{row.description}</p>}</div></article>)}</div>}</section>
 }
