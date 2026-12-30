@@ -184,8 +184,9 @@ export default function App(){
   };
  },[profile?.id]);
 
- const setTab=(next:Tab)=>{setTabState(next);localStorage.setItem('fixit-current-tab',next);const url=new URL(window.location.href);url.hash=next;window.history.replaceState(window.history.state,'',url.toString())};
- useEffect(()=>{const sync=()=>{const requested=window.location.hash.slice(1) as Tab;if(validTabs.includes(requested))setTabState(requested)};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)},[]);
+ const setTab=(next:Tab)=>{if(next===tab)return;setTabState(next);localStorage.setItem('fixit-current-tab',next);const url=new URL(window.location.href);url.hash=next;window.history.pushState({...window.history.state,fixitTab:next},'',url.toString())};
+ useEffect(()=>{window.history.replaceState({...window.history.state,fixitTab:tab},'',window.location.href)},[]);
+ useEffect(()=>{const sync=()=>{const stateTab=(window.history.state as {fixitTab?:Tab}|null)?.fixitTab;const requested=(stateTab||window.location.hash.slice(1)) as Tab;if(validTabs.includes(requested)){setTabState(requested);localStorage.setItem('fixit-current-tab',requested)}};window.addEventListener('popstate',sync);window.addEventListener('hashchange',sync);return()=>{window.removeEventListener('popstate',sync);window.removeEventListener('hashchange',sync)}},[]);
  const [authMode,setAuthMode]=useState<'login'|'signup'>('signup'),[passwordRecovery,setPasswordRecovery]=useState(false);
  useEffect(()=>{let live=true;const params=new URLSearchParams(window.location.search);const oauthError=params.get('error_description')||params.get('error')||'';if(/FIXIT_DELETED_EMAIL_COOLDOWN/i.test(oauthError)){setNotice('You cannot sign up with this Google account.');const clean=new URL(window.location.href);clean.searchParams.delete('error');clean.searchParams.delete('error_description');window.history.replaceState(window.history.state,'',clean.toString());}if(params.get('auth')==='login'&&supabase){void supabase.auth.getSession().then(({data})=>{if(!live||data.session)return;setAuthMode('login');setAuthOpen(true)});}else if(params.get('auth')==='login'){setAuthMode('login');setAuthOpen(true)}return()=>{live=false}},[]);
  const [cookieChoice,setCookieChoice]=useState<string>(()=>localStorage.getItem('fixit-cookie-choice')||'');
