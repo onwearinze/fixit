@@ -107,12 +107,34 @@ function StreakCard({title,days,longest,enabled,kind}:{title:string;days:number;
 
 function CivicSafetyQuiz({onClose,onDone}:{onClose:()=>void;onDone:()=>void}){
  const [state,setState]=useState<any>(null),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState<any>(null),[error,setError]=useState('');
- const start=async()=>{if(!supabase)return;setBusy(true);const {data,error}=await supabase.rpc('start_civic_safety_quiz');if(error)setError(error.message);else{setState(data);setFeedback(null)}setBusy(false)};
- const answer=async(index:number)=>{if(!supabase||!state?.attempt_id)return;setBusy(true);const {data,error}=await supabase.rpc('answer_civic_safety_quiz',{p_attempt_id:state.attempt_id,p_question_id:state.question.id,p_selected_option:index});if(error)setError(error.message);else{setFeedback(data);if(!data.complete)setState({...state,index:state.index+1,question:data.next_question});else setState({...state,result:data})}setBusy(false)};
+ const start=async()=>{if(!supabase)return;setBusy(true);const {data,error}=await supabase.rpc('start_civic_safety_quiz');if(error)setError(error.message);else{setState(data);setFeedback(null);setError('')}setBusy(false)};
+ const answer=async(index:number)=>{if(!supabase||!state?.attempt_id||feedback)return;setBusy(true);const {data,error}=await supabase.rpc('answer_civic_safety_quiz',{p_attempt_id:state.attempt_id,p_question_id:state.question.id,p_selected_option:index});if(error)setError(error.message);else setFeedback({...data,selected_option:index});setBusy(false)};
+ const nextQuestion=()=>{if(!feedback?.next_question)return;setState((current:any)=>({...current,index:(current.index||0)+1,question:feedback.next_question}));setFeedback(null)};
+ const showResult=()=>{if(feedback?.complete)setState((current:any)=>({...current,result:feedback}))};
  useEffect(()=>{void start()},[]);
- return <div className="dcr-quiz-backdrop"><section className="dcr-quiz" role="dialog" aria-modal="true" aria-label="Civic Safety Quiz"><button className="dcr-quiz-close" onClick={onClose}>Close</button><span className="eyebrow">FIXIT CIVIC SAFETY</span><h3>Civic Safety Quiz</h3>{error&&<p role="alert">{error}</p>}{busy&&!state&&<p>Preparing your questions…</p>}{state?.result?<><h4>{state.result.passed?'You passed!':'Attempt completed'}</h4><p>You scored {state.result.score}/3. {state.result.passed?'Your task completion has been recorded.':'You may use your one retry today if available.'}</p>{state.result.retry_available&&<button className="btn btn-primary" onClick={()=>{setState(null);setFeedback(null);void start()}}>Use one retry</button>}<button className="btn btn-outline" onClick={onDone}>Finish</button></>:state?.question?<><small>Question {(state.index||0)+1} of 3 · Attempt {state.attempt_no}</small><h4>{state.question.question}</h4><div className="dcr-quiz-options">{state.question.options.map((o:string,i:number)=><button key={i} disabled={busy||!!feedback} onClick={()=>void answer(i)}>{o}</button>)}</div>{feedback&&<><p className={feedback.correct?'is-correct':'is-wrong'}>{feedback.correct?'Correct.':'Not quite.'} {feedback.explanation}</p>{!feedback.complete&&<button className="btn btn-primary" disabled={busy} onClick={()=>setFeedback(null)}>Next question</button>}</>}</>:<p>{error||'Loading quiz…'}</p>}</section></div>
+ const passed=!!state?.result?.passed;
+ return <div className="dcr-quiz-backdrop"><section className={`dcr-quiz ${state?.result?(passed?'dcr-quiz-result-pass':'dcr-quiz-result-try'):''}`} role="dialog" aria-modal="true" aria-label="Civic Safety Quiz">
+  <button className="dcr-quiz-close" onClick={onClose}>Close</button><span className="eyebrow">FIXIT CIVIC SAFETY</span><h3>Civic Safety Quiz</h3>
+  {error&&<p role="alert">{error}</p>}{busy&&!state&&<p>Preparing your questions…</p>}
+  {state?.result?<div className="dcr-quiz-result-content">
+   <div className="dcr-quiz-result-symbol" aria-hidden="true">{passed?'★':'✦'}</div>
+   <span className="dcr-quiz-result-kicker">{passed?'GREAT WORK':'KEEP LEARNING'}</span>
+   <h4>{passed?'You passed!':'You’re getting there!'}</h4>
+   <p className="dcr-quiz-score">{state.result.score}<span>/3</span></p>
+   <p>{passed?'Excellent work. You’ve completed the Civic Safety Quiz and your task completion has been recorded.':'Good effort. Every attempt is a chance to learn and improve. Review the explanations and give it another try.'}</p>
+   {state.result.retry_available&&<button className="btn btn-primary dcr-quiz-retry" onClick={()=>{setState(null);setFeedback(null);setError('');void start()}}>Try again</button>}
+   <button className="btn btn-outline" onClick={onDone}>Finish</button>
+  </div>:state?.question?<>
+   <small>Question {(state.index||0)+1} of 3 · Attempt {state.attempt_no}</small><h4>{state.question.question}</h4>
+   <div className="dcr-quiz-options">{state.question.options.map((o:string,i:number)=>{
+    const selected=feedback?.selected_option===i;
+    const answerClass=selected?(feedback.correct?'is-selected-correct':'is-selected-wrong'):'';
+    return <button key={i} className={answerClass} aria-pressed={selected} disabled={busy||!!feedback} onClick={()=>void answer(i)}>{o}{selected&&<span className="dcr-quiz-answer-mark" aria-hidden="true">{feedback.correct?'✓':'✕'}</span>}</button>;
+   })}</div>
+   {feedback&&<><p className={feedback.correct?'is-correct':'is-wrong'}>{feedback.correct?'Correct.':'Not quite.'} {feedback.explanation}</p>{feedback.complete?<button className="btn btn-primary dcr-quiz-next" disabled={busy} onClick={showResult}>See results</button>:<button className="btn btn-primary dcr-quiz-next" disabled={busy} onClick={nextQuestion}>Next question</button>}</>}
+  </>:<p>{error||'Loading quiz…'}</p>}
+ </section></div>
 }
-
 export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{userId:string|null;onNavigate:(tab:Destination)=>void;flash:(message:string)=>void;showTasks?:boolean}){
  const [progress,setProgress]=useState<RewardProgress|null>(null);
  const [loading,setLoading]=useState(false);
