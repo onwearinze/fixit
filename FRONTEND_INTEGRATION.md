@@ -1,9 +1,10 @@
 # Frontend integration
 
-No frontend changes are required for this correction.
+The supplied `FixItArena.tsx` already contains the integration changes:
+- waiting and in-progress Friend Challenges send a heartbeat every five seconds;
+- active-match polling calls `arena_friend_status` before reading the shared round;
+- reload restores the shared round and saved answer state;
+- waiting-room UI exposes the five-minute abandoned-opponent cancellation action;
+- personal performance reads `arena_period_scores` and `arena_personal_records` under the existing user-scoped RLS policies.
 
-The existing frontend continues to call:
-- `arena_friend_forfeit(p_session_id)` for manual cancellation/forfeiture.
-- `arena_friend_status(p_session_id)` for opponent status polling.
-
-Both RPCs now use the same server-side settlement routine. Automatic inactivity detection settles the escrow in the database before returning the opponent-forfeited status.
+No changes are made to the existing visual language beyond the compact personal-records panel.

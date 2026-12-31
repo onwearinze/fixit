@@ -1,35 +1,40 @@
-# FixIt Arena corrected patch — based on live `feature/fixit-arena`
+# FixIt Arena — final closure patch (findings 1–10)
 
-Base branch: `feature/fixit-arena` (not `main`).
-Base migration: `20261231140000_create_fixit_arena.sql`.
-This patch is additive and creates only `arena_*` tables/functions/policies plus a least-privilege grant correction on `arena_questions`.
+Target branch: `feature/fixit-arena` only. This patch is additive and must be applied after the existing Arena reward, shared-round, and final forfeiture migrations, including `20261231235945_fixit_arena_final_forfeit_settlement.sql`.
 
 ## Included
-- Annual global question uniqueness, while allowing a History/Current Affairs question allocated on a given WAT day to be shared by tracks on that same day.
-- Friend challenge question pool restricted to questions already allocated to a Daily Challenge.
-- Daily attempt ledger and idempotent missed-zero synchronisation after 9 pm WAT.
-- Durable weekly/monthly/yearly aggregate rows and daily/weekly/monthly/yearly personal-best records.
-- Server-side active-session resume RPC; elapsed current question is recorded as timed out.
-- Corrected question table grants; no access to answer keys.
 
-## Important implementation boundary
-This migration is a database patch, not a complete certified release. The current React component in the live branch does not yet call `arena_resume_active_session()` or `arena_sync_daily_miss()`, nor does it render the resumed result payload. Those client changes must be applied and tested before the reload/missed-attempt requirements are considered complete. The migration deliberately does not claim those UI behaviours are finished.
+1. **Heartbeat race closure:** heartbeat, stale-status detection, abandoned cancellation, and forfeiture settlement serialize on the same transaction advisory lock and session row. A late heartbeat cannot revive a session after forfeiture wins the lock.
+2. **Active-match status polling:** the client polls `arena_friend_status` as well as the shared round state; automatic inactivity forfeiture is now actually invoked during play.
+3. **Reload recovery:** an in-progress Friend Challenge reloads from the server's shared round state even if the participant-local resume record reports the participant has finished their own questions.
+4. **Waiting-state answer recovery:** `arena_friend_round_state` now reports whether the current participant already answered, the saved answer, and whether it timed out. The UI restores the locked/waiting state instead of allowing a duplicate submission.
+5. **Safe Arena exit:** `arena_leave()` settles any active/waiting Friend Challenge before deactivating membership. Daily attempts retain their existing rules.
+6. **Abandoned challenge expiry/refund:** waiting challenges expire 30 minutes after the last participant activity. The other participant may cancel after the abandoned participant has been inactive for five minutes. Held stakes are refunded through the existing idempotent forfeiture settlement. A one-minute `pg_cron` job is installed when `pg_cron` is available; waiting-room polling is the fallback.
+7. **Annual payout badge progression:** an inserted `arena_annual_payout` ledger credit immediately triggers the existing permanent badge-award function.
+8. **Idempotent start:** repeat start requests return the already-started session rather than failing because its status has changed.
+9. **Personal statistics:** the Arena interface displays the user's persisted daily/weekly/monthly/yearly personal records and recent period aggregates.
+10. **PostgreSQL migration CI:** the Arena workflow parses every migration with PostgreSQL's `pglast` parser in addition to TypeScript checking and the production build.
 
-## Capacity and allocation
-The allocator will not recycle a question in the same calendar year. Shared questions can appear in more than one track on the same day. If the eligible unused pool is insufficient, start fails with an explicit error instead of reusing a question.
+## Apply on the feature branch
 
-A target of 6,000 eligible questions per track is appropriate for 15-question daily play across a 365-day year, but the total bank and category counts must support the Art, Science and shared-category requirements. The bank must be expanded and validated before the year is fully covered.
+From the FixIt repository root, with `feature/fixit-arena` checked out:
 
-## Apply/test
-1. Confirm the local branch is `feature/fixit-arena`.
-2. Apply this migration to a Supabase staging project first.
-3. Inspect SQL function definitions and run Supabase security/performance advisors.
-4. Test concurrent starts on the same day and across tracks, same-day shared-question overlap, no cross-day annual reuse, insufficient-pool behaviour, missed attempts, finish aggregates and friend-pool eligibility.
-5. Do not apply to production or merge to `main` until the frontend resume/missed-attempt integration and all tests pass.
+```bash
+unzip -o FixIt-Arena-Final-Closure-Patch.zip -d /tmp/fixit-arena-final-closure
+cp -r /tmp/fixit-arena-final-closure/fixit-arena-final-closure/* .
+git diff --check
+```
 
-## Known follow-up needed before release
-- Wire `arena_sync_daily_miss` and `arena_resume_active_session` into `FixItArena.tsx`.
-- Correctly handle `result_only` and the waiting-friend resume flow in the UI.
-- Confirm friend challenge heartbeat/forfeit behaviour and per-player synchronisation with two real test accounts.
-- Add a scheduled 9 pm WAT job if zero-score missed attempts must be recorded even when a user never opens FixIt again. Current RPC records missed attempts when the user next opens Arena after 9 pm.
-- Add tests for track allocation category counts and verify shared History/Current Affairs distribution. The database allocator must be reviewed before production; it is intentionally isolated from civic features.
+Then run:
+
+```bash
+npm run typecheck
+npm run build
+python scripts/validate-postgres-migrations.py
+```
+
+Commit and push only after reviewing `git status --short` and the diff. Do not merge to `main` or apply the migration to production as part of this patch-copy step.
+
+## Validation boundary
+
+The TSX was syntax-transpiled successfully during patch preparation. The SQL migration was reviewed against the current branch's Arena schema and migration function names, but it has **not** been applied to production or executed against a disposable PostgreSQL/Supabase database here. The new CI parser validates PostgreSQL statement syntax; it does not compile PL/pgSQL bodies or prove runtime semantics. A passing disposable-database migration run and two-client race test remain required before merge.

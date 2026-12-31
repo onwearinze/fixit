@@ -23,8 +23,15 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
+      - name: Install PostgreSQL parser
+        run: python -m pip install --disable-pip-version-check pglast
+      - name: Validate all PostgreSQL migration syntax
+        run: python scripts/validate-postgres-migrations.py
