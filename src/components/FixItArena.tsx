@@ -119,7 +119,7 @@ useEffect(()=>{void loadMembership()},[loadMembership]);
   if(error){flash(error.message);setAnswer(null);return}
   if(mode==='friends'){
    const next=Number(data?.next_index??session.current_index);
-   if(data?.status==='completed'||data?.settled){setSession({...session,status:'completed'});setQuestion(null);setResult({score:Number(data?.score??0)} as any);return}
+   if(data?.status==='completed'||data?.settled){setSession(null);setQuestion(null);setQuestionIds([]);setResult({score:Number(data?.score??0),total:session.question_count,status:'completed'});void loadBoard();return}
    if(data?.round_complete){setSession({...session,current_index:next});await loadQuestion(session,questionIds,next)}
    return;
   }
@@ -167,7 +167,7 @@ useEffect(()=>{void loadMembership()},[loadMembership]);
   void check();
   return()=>{active=false;window.clearInterval(timer)};
 },[session?.id,session?.status,session?.question_count,session?.current_index,mode,question?.id,questionIds,answer,loadQuestion,flash]);
- const cancelFriend=async()=>{if(!supabase||!session)return;const {error}=await supabase.rpc('arena_friend_forfeit',{p_session_id:session.id});if(error)flash(error.message);else{setSession(null);setQuestion(null);flash('Challenge forfeited. Your friend wins.')}};
+ const cancelFriend=async()=>{if(!supabase||!session)return;const {data,error}=await supabase.rpc('arena_friend_forfeit',{p_session_id:session.id});if(error){flash(error.message);return}if(data?.settled!==true){flash('Challenge settlement was not confirmed. Please refresh and check its status.');return}setSession(null);setQuestion(null);setQuestionIds([]);if(data?.already_settled){flash('This challenge was already settled.');}else if(data?.winner_user_id){flash('You forfeited the match. Your friend wins and the stake settlement has been processed.')}else{flash('Challenge cancelled before the match began. Any held stakes have been refunded.')}void loadBoard()};
  const cancelAbandoned=async()=>{if(!supabase||!session)return;const {data,error}=await supabase.rpc('arena_friend_cancel_abandoned',{p_session_id:session.id});if(error){flash(error.message);return}setSession(null);setQuestion(null);setQuestionIds([]);flash(data?.status==='forfeited'?'Abandoned challenge cancelled and held stakes refunded.':'Challenge cancellation completed.');};
  const copyInvite=async()=>{try{await navigator.clipboard.writeText(inviteUrl);flash('Challenge link copied.')}catch{flash(inviteUrl)}};
  const deadline=new Date(now);const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',hour:'2-digit',hourCycle:'h23'}).format(deadline));
