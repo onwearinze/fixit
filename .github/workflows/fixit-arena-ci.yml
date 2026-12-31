@@ -2,9 +2,9 @@ name: FixIt Arena feature-branch checks
 
 on:
   push:
-    branches: [feature/fixit-arena]
+    branches: [main, feature/fixit-arena]
   pull_request:
-    branches: [feature/fixit-arena]
+    branches: [main, feature/fixit-arena]
   workflow_dispatch:
 
 permissions:
