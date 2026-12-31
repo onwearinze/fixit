@@ -19,6 +19,8 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  const [question,setQuestion]=useState<Question|null>(null);
  const [questionIds,setQuestionIds]=useState<string[]>([]);
  const [seconds,setSeconds]=useState(50);
+ const [questionDeadline,setQuestionDeadline]=useState(Date.now()+50000);
+ const timeoutSubmitted=useRef<string|null>(null);
  const [busy,setBusy]=useState(false);
  const [inviteUrl,setInviteUrl]=useState('');
  const [inviteCode,setInviteCode]=useState('');
@@ -79,11 +81,14 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
    id=String(round.question_id);
    currentIndex=Number(round.index??index);
    timeLeft=Number(round.remaining_seconds??50);
+   setQuestionDeadline(Date.now()+timeLeft*1000);
    setSession(prev=>prev?{...prev,current_index:currentIndex}:prev);
   }else{
    if(!id){setQuestion(null);return}
-   const {error:presentError}=await supabase.rpc('arena_present_question',{p_session_id:s.id,p_question_id:id});
+   const {data:presented,error:presentError}=await supabase.rpc('arena_present_question',{p_session_id:s.id,p_question_id:id});
    if(presentError){flash(presentError.message);return}
+   const deadline=presented?.deadline_at?Date.parse(String(presented.deadline_at)):Date.now()+50000;
+   setQuestionDeadline(deadline);
   }
   if(!id){setQuestion(null);return}
   const {data,error}=await supabase.rpc('arena_get_question_for_session',{
@@ -93,6 +98,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   if(error){flash(error.message);return}
   if(!data?.id){flash('Question is unavailable for this session.');return}
   setQuestion(data as Question);
+  timeoutSubmitted.current=null;
   setAnswerFeedback(null);
   if(questionMode==='friends'){const {data:round}=await supabase.rpc('arena_friend_round_state',{p_session_id:s.id});setAnswer(round?.already_answered?(round.my_timed_out?'__timeout__':(round.my_answer||'__answered__')):null)}else setAnswer(null);
   setSeconds(Math.max(1,Math.min(50,timeLeft)));
@@ -166,7 +172,15 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   await new Promise(resolve=>window.setTimeout(resolve,1100));
   setSession({...session,current_index:next});await loadQuestion(session,questionIds,next,50,'daily')
  },[mode,session,question,answer,questionIds,finish,loadQuestion,flash]);
- useEffect(()=>{if(!session||!question||answer!==null||result)return;const timer=window.setInterval(()=>setSeconds(s=>{if(s<=1){window.clearInterval(timer);void submitAnswer(null,true);return 0}return s-1}),1000);return()=>window.clearInterval(timer)},[session?.id,question?.id,answer,result,submitAnswer]);
+ useEffect(()=>{
+  if(!session||!question||answer!==null||result)return;
+  const left=Math.max(0,Math.ceil((questionDeadline-Date.now())/1000));
+  setSeconds(left);
+  if(left===0&&timeoutSubmitted.current!==question.id){
+   timeoutSubmitted.current=question.id;
+   void submitAnswer(null,true);
+  }
+ },[now,session?.id,question?.id,answer,result,questionDeadline,submitAnswer]);
  const startDaily=async()=>{if(!supabase)return;setMode('daily');setDailyCompletion(null);setBusy(true);const {data,error}=await supabase.rpc('arena_start_daily');setBusy(false);if(error){flash(error.message);return}const s=data.session as Session;const ids=data.question_ids as string[];setSession(s);setQuestionIds(ids);setResult(null);await loadQuestion(s,ids,0,50,'daily')};
  const createInvite=async()=>{if(!supabase)return;if(friendAvailableCount<questionCount){flash(`Your track currently has only ${friendAvailableCount} eligible questions. Choose an available match length.`);return}setBusy(true);const {data,error}=await supabase.rpc('arena_create_friend_challenge',{p_question_count:questionCount});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(true);setSession({id:data.session_id,status:'waiting',track,question_count:questionCount,current_index:0,started_at:null,invite_code:data.invite_code});setInviteCode(data.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',data.invite_code);url.hash='arena';setInviteUrl(url.toString());};
  const acceptInvite=async()=>{if(!supabase||!friendCodeInput.trim())return;setBusy(true);const {data,error}=await supabase.rpc('arena_accept_friend_challenge',{p_invite_code:friendCodeInput.trim().toUpperCase()});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(false);setSession(data.session as Session);setOpponentReady(!!data.opponent_ready);flash(data.opponent_ready?'Both players are ready. The match is starting.':'Accepted. Waiting for the challenge owner to become ready.');};

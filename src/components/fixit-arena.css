@@ -385,3 +385,26 @@
 .arena-next-question:disabled {
   opacity: .6;
 }
+
+
+/* Batch 6 frontend refinements */
+.arena-console-rebuilt .arena-console-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.arena-console-rebuilt .arena-console-shortcuts button {
+  min-width: 0;
+}
+@media(max-width:640px) {
+  .arena-console-rebuilt .arena-console-shortcuts {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .manual-locality-evidence {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: 120px;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+}
