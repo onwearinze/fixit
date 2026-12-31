@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,BookOpen,Clock3,Copy,Gamepad2,Link2,LoaderCircle,Medal,Play,RefreshCw,Swords,Users,Wifi,WifiOff,X} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import './fixit-arena.css';
@@ -37,13 +37,47 @@ export function FixItArena({userId,state,verified,flash}:Props){
  useEffect(()=>{const code=new URLSearchParams(window.location.search).get('arena_invite');if(code)setFriendCodeInput(code.toUpperCase())},[]);
  const loadMembership=useCallback(async()=>{if(!supabase||!userId)return;const {data,error}=await supabase.from('arena_members').select('track,is_active').eq('user_id',userId).maybeSingle();if(!error&&data){setTrack(data.track as Track);setJoined(!!data.is_active)}},[userId]);
  const loadBoard=useCallback(async()=>{if(!supabase||!joined)return;const {data,error}=await supabase.rpc('arena_get_leaderboard',{p_scope:scope,p_state:scope==='state'?state:null});if(error){flash(error.message);return}setLeaderboard(data||[])},[joined,scope,state,flash]);
- useEffect(()=>{void loadMembership()},[loadMembership]);
+
  useEffect(()=>{void loadBoard()},[loadBoard]);
  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer)},[]);
  useEffect(()=>{const update=()=>setConnection(navigator.onLine?'online':'offline');window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)}},[]);
  const join=async()=>{if(!supabase||!userId)return;setBusy(true);const {error}=await supabase.rpc('arena_join',{p_track:track});setBusy(false);if(error){flash(error.message);return}setJoined(true);flash('You have joined FixIt Arena.');};
  const leave=async()=>{if(!supabase)return;const {error}=await supabase.rpc('arena_leave');if(error)flash(error.message);else{setJoined(false);setSession(null);flash('You have left FixIt Arena.')}};
- const loadQuestion=useCallback(async(s:Session,ids:string[],index:number)=>{if(!supabase)return;const id=ids[index];if(!id){setQuestion(null);return}const {error:presentError}=await supabase.rpc('arena_present_question',{p_session_id:s.id,p_question_id:id});if(presentError){flash(presentError.message);return}const {data,error}=await supabase.from('arena_questions').select('id,category,subcategory,question_text,options,difficulty').eq('id',id).single();if(error){flash(error.message);return}setQuestion(data as Question);setAnswer(null);setSeconds(50)},[flash]);
+ const loadQuestion=useCallback(async(s:Session,ids:string[],index:number,remainingSeconds=50)=>{if(!supabase)return;const id=ids[index];if(!id){setQuestion(null);return}const {error:presentError}=await supabase.rpc('arena_present_question',{p_session_id:s.id,p_question_id:id});if(presentError){flash(presentError.message);return}const {data,error}=await supabase.from('arena_questions').select('id,category,subcategory,question_text,options,difficulty').eq('id',id).single();if(error){flash(error.message);return}setQuestion(data as Question);setAnswer(null);setSeconds(Math.max(1,Math.min(50,remainingSeconds)))},[flash]);
+useEffect(()=>{void loadMembership()},[loadMembership]);
+ const recoveryStarted=useRef(false);
+ useEffect(()=>{
+  if(!supabase||!userId||!joined||recoveryStarted.current)return;
+  recoveryStarted.current=true;
+  let live=true;
+  void (async()=>{
+   const {error:missError}=await supabase!.rpc('arena_sync_daily_miss');
+   if(missError&&live)flash(missError.message);
+   const {data,error}=await supabase!.rpc('arena_resume_active_session');
+   if(!live)return;
+   if(error){flash(error.message);return}
+   if(!data?.found)return;
+   const {data:row,error:rowError}=await supabase!.from('arena_sessions')
+    .select('id,owner_id,session_type,status,track,question_count,question_ids,started_at,invite_code')
+    .eq('id',data.session_id).maybeSingle();
+   if(!live)return;
+   if(rowError||!row){if(rowError)flash(rowError.message);return}
+   const restored:Session={id:row.id,status:row.status,track:row.track as Track,
+    question_count:row.question_count,current_index:Number(data.current_index||0),
+    started_at:row.started_at,invite_code:row.invite_code};
+   setMode(row.session_type==='friend'?'friends':'daily');
+   setSession(restored);
+   setQuestionIds(Array.isArray(row.question_ids)?row.question_ids:[]);
+   setIsInviteOwner(row.owner_id===userId);
+   if(row.invite_code){setInviteCode(row.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',row.invite_code);url.hash='arena';setInviteUrl(url.toString())}
+   if(data.result_only){setResult({score:Number(data.score||0),total:Number(data.question_count||row.question_count),status:data.status==='forfeited'?'forfeited':'completed'});setSession(null);setQuestion(null);return}
+   if(data.status==='waiting'){setQuestion(null);return}
+   if(data.status==='in_progress'&&data.question_id){
+    await loadQuestion(restored,row.question_ids,Number(data.current_index||0),Number(data.remaining_seconds||50));
+   }
+  })();
+  return()=>{live=false};
+ },[joined,userId,loadQuestion,flash]);
  const finish=useCallback(async()=>{if(!supabase||!session)return;const {data,error}=await supabase.rpc('arena_finish_session',{p_session_id:session.id});if(error){flash(error.message);return}setResult({score:Number(data?.score||0),total:Number(data?.total||session.question_count),status:data?.status||'completed'});setQuestion(null);setSession(null);setQuestionIds([]);void loadBoard()},[session,flash,loadBoard]);
  const submitAnswer=useCallback(async(value:string|null,timeout=false)=>{if(!supabase||!session||!question||answer!==null)return;setAnswer(value||'__timeout__');const {data,error}=await supabase.rpc('arena_submit_answer',{p_session_id:session.id,p_question_id:question.id,p_answer:value,p_timed_out:timeout});if(error){flash(error.message);setAnswer(null);return}const next=Number(data?.next_index??session.current_index+1);if(next>=session.question_count){await finish();return}setSession({...session,current_index:next});await loadQuestion(session,questionIds,next)},[session,question,answer,questionIds,finish,loadQuestion,flash]);
  useEffect(()=>{if(!session||!question||answer!==null||result)return;const timer=window.setInterval(()=>setSeconds(s=>{if(s<=1){window.clearInterval(timer);void submitAnswer(null,true);return 0}return s-1}),1000);return()=>window.clearInterval(timer)},[session?.id,question?.id,answer,result,submitAnswer]);
