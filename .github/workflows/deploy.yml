@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build-website:
+    if: github.ref == 'refs/heads/main'
     name: Build FixIt Website
     runs-on: ubuntu-latest
     steps:
@@ -56,6 +57,7 @@ jobs:
           path: dist
 
   deploy-website:
+    if: github.ref == 'refs/heads/main'
     name: Deploy Website to GitHub Pages
     runs-on: ubuntu-latest
     needs: build-website
