@@ -126,3 +126,179 @@
 .arena-console-rebuilt .arena-console-record-grid b{font-size:clamp(16px,2.5vw,22px)}
 .arena-console-rebuilt .arena-console-reward{cursor:default}
 @media(max-width:640px){.arena-console-stage.arena-console-rebuilt{padding:15px 12px 20px;gap:15px}.arena-console-rebuilt .arena-console-emblem{width:min(78%,285px);max-height:120px}.arena-console-challenge-grid{grid-template-columns:1fr;gap:11px}.arena-console-challenge-card{padding:13px}.arena-console-card-heading{min-height:58px}.arena-console-card-heading img{width:58px;height:58px;flex-basis:58px}.arena-console-challenge-card>p{margin:7px 0 11px}.arena-console-rebuilt .arena-console-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.arena-console-rebuilt .arena-console-shortcuts img{width:100%;max-height:58px}.arena-console-rebuilt .arena-console-shortcuts button{font-size:clamp(7px,2.2vw,10px)}.arena-console-rebuilt .arena-console-record-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arena-console-rebuilt .arena-console-record-grid article{min-height:120px}}
+
+/* FixIt Arena visual harmony: lighter surfaces and icon-only shortcuts */
+.arena-console-stage.arena-console-rebuilt {
+  color: #153d2b;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(91,190,128,.20), transparent 48%),
+    linear-gradient(155deg, #eaf7ed 0%, #dcefe2 54%, #d2e9d9 100%);
+  box-shadow: 0 18px 44px rgba(23,76,47,.13);
+}
+
+.arena-console-rebuilt:before {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(28,120,69,.10) 0 1px, transparent 2px),
+    radial-gradient(circle at 86% 35%, rgba(28,120,69,.10) 0 1px, transparent 2px);
+  background-size: 46px 46px;
+  opacity: .65;
+}
+
+.arena-console-rebuilt .arena-console-hero h2 {
+  color: #123d2a;
+  text-shadow: none;
+}
+
+.arena-console-rebuilt .arena-console-hero p {
+  color: #426b54;
+  text-shadow: none;
+}
+
+.arena-console-rebuilt .arena-console-member {
+  border-color: #8bcba5;
+  background: linear-gradient(105deg, #d4efdc, #c4e8d0);
+  box-shadow: 0 5px 18px rgba(25,104,61,.10), inset 0 1px rgba(255,255,255,.8);
+}
+
+.arena-console-rebuilt .arena-console-challenge-card {
+  border-color: #a1d3b1;
+  background: linear-gradient(145deg, #f8fff9, #e5f5e9);
+  box-shadow: 0 8px 22px rgba(22,83,49,.09), inset 0 1px #fff;
+  color: #173f2b;
+}
+
+.arena-console-rebuilt .arena-console-card-heading h3 {
+  color: #153e2a;
+}
+
+.arena-console-rebuilt .arena-console-card-heading span {
+  color: #398044;
+}
+
+.arena-console-rebuilt .arena-console-challenge-card > p {
+  color: #52705c;
+}
+
+.arena-console-rebuilt .arena-console-count-options button {
+  border-color: #8ab99a;
+  background: #f8fff9;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-count-options button.selected {
+  border-color: #e4b92b;
+  background: #ffe45b;
+  color: #173c28;
+}
+
+.arena-console-rebuilt .arena-console-join-code input {
+  border-color: #a3cbb0;
+  background: #fafffb;
+  color: #153e2a;
+}
+
+.arena-console-rebuilt .arena-console-join-code input::placeholder {
+  color: #6b8774;
+}
+
+.arena-console-rebuilt .arena-console-join-code button {
+  border-color: #8ebba0;
+  background: #d8eee0;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-invite {
+  border-color: #a1d3b1;
+  background: #e0f3e6;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-invite button {
+  border-color: #8bc5a0;
+  background: #c9e9d4;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-shortcuts {
+  align-items: center;
+  padding: 4px 0;
+  gap: clamp(5px, 1.5vw, 14px);
+}
+
+.arena-console-rebuilt .arena-console-shortcuts button {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-shortcuts button:focus-visible {
+  outline: 3px solid #399b60;
+  outline-offset: 3px;
+}
+
+.arena-console-rebuilt .arena-console-shortcuts img {
+  width: min(100%, 92px);
+  max-height: 92px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 7px rgba(24,75,43,.16));
+}
+
+.arena-console-rebuilt .arena-console-records {
+  border-color: #a2d4b2;
+  background: linear-gradient(145deg, #e8f7ec, #d9f0e0);
+  box-shadow: 0 8px 22px rgba(22,83,49,.09), inset 0 1px #fff;
+  color: #173f2b;
+}
+
+.arena-console-rebuilt .arena-console-records h3 {
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-record-grid article {
+  border-color: #acd5b8;
+  background: linear-gradient(145deg, #f8fff9, #e6f5ea);
+  box-shadow: inset 0 1px #fff;
+}
+
+.arena-console-rebuilt .arena-console-record-grid span {
+  color: #52705c;
+}
+
+.arena-console-rebuilt .arena-console-record-grid b {
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-rank {
+  background: #cce8d5;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-console-rank span {
+  border-color: #9bc9a9;
+  background: #f5fff7;
+  color: #245b3b;
+}
+
+.arena-console-rebuilt .arena-leave-footer {
+  border-color: #b8d9c1;
+  background: #f7fff9;
+}
+
+.arena-console-rebuilt .arena-leave-footer span {
+  color: #52705c;
+}
+
+@media (max-width: 640px) {
+  .arena-console-rebuilt .arena-console-shortcuts {
+    gap: 3px;
+  }
+
+  .arena-console-rebuilt .arena-console-shortcuts img {
+    max-height: 66px;
+  }
+}
