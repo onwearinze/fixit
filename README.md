@@ -1,133 +1,35 @@
-# FixIt Nigeria — Let's FixIt.
+# FixIt Arena corrected patch — based on live `feature/fixit-arena`
 
-A mobile-first Progressive Web App for Nigerian communities to report, validate and prioritise shared local needs. FixIt connects verified community needs to government referrals and, where appropriate, donation-funded interventions by FixIt Foundation.
+Base branch: `feature/fixit-arena` (not `main`).
+Base migration: `20261231140000_create_fixit_arena.sql`.
+This patch is additive and creates only `arena_*` tables/functions/policies plus a least-privilege grant correction on `arena_questions`.
 
-## Zero-cost development approach
+## Included
+- Annual global question uniqueness, while allowing a History/Current Affairs question allocated on a given WAT day to be shared by tracks on that same day.
+- Friend challenge question pool restricted to questions already allocated to a Daily Challenge.
+- Daily attempt ledger and idempotent missed-zero synchronisation after 9 pm WAT.
+- Durable weekly/monthly/yearly aggregate rows and daily/weekly/monthly/yearly personal-best records.
+- Server-side active-session resume RPC; elapsed current question is recorded as timed out.
+- Corrected question table grants; no access to answer keys.
 
-- **Source control:** GitHub (free public repository).
-- **Frontend hosting:** GitHub Pages (free for public repositories).
-- **Backend:** Supabase Free plan (PostgreSQL, Auth, Storage, Row Level Security).
-- **Frontend:** React + TypeScript + Vite.
-- **PWA:** Web manifest and service worker.
+## Important implementation boundary
+This migration is a database patch, not a complete certified release. The current React component in the live branch does not yet call `arena_resume_active_session()` or `arena_sync_daily_miss()`, nor does it render the resumed result payload. Those client changes must be applied and tested before the reload/missed-attempt requirements are considered complete. The migration deliberately does not claim those UI behaviours are finished.
 
-Free tiers have quotas, inactivity/pause policies and changing terms. This project has no paid API dependency, but no provider guarantees unlimited free production service. Review current provider terms before public launch.
+## Capacity and allocation
+The allocator will not recycle a question in the same calendar year. Shared questions can appear in more than one track on the same day. If the eligible unused pool is insufficient, start fails with an explicit error instead of reusing a question.
 
-## What is included
+A target of 6,000 eligible questions per track is appropriate for 15-question daily play across a 365-day year, but the total bank and category counts must support the Art, Science and shared-category requirements. The bank must be expanded and validated before the year is fully covered.
 
-- Responsive installable PWA shell.
-- Community feed and searchable needs directory.
-- Report submission with image evidence upload.
-- Account registration and sign-in.
-- Locality profile and verification flag.
-- Database-enforced locality-matched support/challenge voting.
-- Verification statuses and priority score view.
-- Staff workspace for basic report review.
-- Supabase schema, RLS policies, storage policies and vote RPC.
-- GitHub Actions deployment to GitHub Pages.
-- Demo preview data when Supabase is not configured.
+## Apply/test
+1. Confirm the local branch is `feature/fixit-arena`.
+2. Apply this migration to a Supabase staging project first.
+3. Inspect SQL function definitions and run Supabase security/performance advisors.
+4. Test concurrent starts on the same day and across tracks, same-day shared-question overlap, no cross-day annual reuse, insufficient-pool behaviour, missed attempts, finish aggregates and friend-pool eligibility.
+5. Do not apply to production or merge to `main` until the frontend resume/missed-attempt integration and all tests pass.
 
-## Important launch limitations
-
-This is the first functional MVP foundation, not yet a fully operational national NGO case-management system. Before public production launch, complete the items in `docs/LAUNCH-CHECKLIST.md`, especially locality verification, multi-community voting, independent evidence review, challenge workflow, donation payment reconciliation, government referral workflows, audit logging, accessibility testing, security review and data-protection documentation.
-
-The MVP intentionally does **not** accept or process donations. Do not collect donations through personal accounts. Payment processing should only be added after FixIt Foundation has its organisational governance, bank account, approved payment provider and financial controls in place.
-
-## 1. Create the Supabase project
-
-1. Create a free project at https://supabase.com.
-2. In the SQL Editor, run `supabase/migrations/0001_initial.sql`.
-3. In Authentication settings, configure the site URL and allowed redirect URLs for your GitHub Pages address and local development URL.
-4. In Project Settings → API, copy the Project URL and anon/public key. Never put the `service_role` key in the frontend or GitHub Pages.
-5. In Supabase Auth, configure email confirmation and password policies. Configure SMTP only if you have an approved provider; default email sending has limits.
-
-## 2. Run locally
-
-```bash
-cp .env.example .env.local
-# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local
-npm install
-npm run dev
-```
-
-Open the Vite URL shown in the terminal. Without Supabase credentials, the app displays sample data; sign-in, submissions and voting require the backend.
-
-## 3. Deploy to GitHub Pages
-
-1. Create a **public** GitHub repository named `fixit` (or change the Vite base path in `vite.config.ts` and workflow if you choose another name).
-2. Push this project to the repository's `main` branch.
-3. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source.
-4. In Settings → Secrets and variables → Actions, add:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. Push to `main`; the included workflow builds and deploys the PWA.
-6. The expected URL is `https://YOUR-GITHUB-USERNAME.github.io/fixit/`.
-
-If the repository name is not `fixit`, update `base` in `vite.config.ts` and `start_url`/`scope` in `public/manifest.webmanifest` accordingly.
-
-## 4. Assign the first administrator
-
-Register your own account through the app. Then, in the Supabase SQL Editor, run the following using your actual account email:
-
-```sql
-update public.profiles
-set role = 'admin', locality_verified = true
-where id = (select id from auth.users where email = 'YOUR-ADMIN-EMAIL');
-```
-
-Only trusted FixIt personnel should receive elevated roles. Do not expose the Supabase service-role key.
-
-## 5. Locality verification
-
-For initial testing, an administrator can verify a profile in Supabase:
-
-```sql
-update public.profiles
-set locality_verified = true
-where id = 'USER-UUID';
-```
-
-This is a manual testing operation, not a scalable identity verification process. Before public launch, implement a documented process involving evidence, community attestation and review. GPS alone is not sufficient proof of residence.
-
-## 6. Voting rules
-
-The `cast_need_vote` database function checks the authenticated profile, locality verification and exact state/LGA/community match. It allows one current vote per user per report; changing the vote updates the existing record. It rejects votes on closed reports. Never replace this server-side control with a frontend-only check.
-
-## 7. Build checks
-
-```bash
-npm run typecheck
-npm run build
-```
-
-## Project structure
-
-```text
-src/                 React application, types, demo data and styles
-public/              PWA manifest, icons and service worker
-supabase/migrations/ Database schema, RLS, RPC and storage policies
-docs/                Product, operations and launch documentation
-.github/workflows/   GitHub Pages deployment
-```
-
-## Security notes
-
-- The Supabase anon key is designed for client-side use when RLS is correctly configured; the service-role key is secret and must never be shipped to the browser.
-- The SQL migration enables RLS and scopes vote creation through a security-definer RPC.
-- Review every RLS policy before production. The included starter profile policy should be tightened further before launch, especially around profile field changes and locality verification.
-- Public report descriptions and community names must not contain personal data, allegations against identifiable people or sensitive details.
-- Establish retention, moderation, appeal, incident-response and data-subject request procedures.
-
-## Licence
-
-Copyright © FixIt Foundation. Choose and add an open-source licence only after confirming the Foundation's ownership and intended reuse policy.
-
-## Rewards and admin-security development release
-
-The source includes a development-only rewards/profile and admin-security framework. Read `docs/REWARDS-AND-ADMIN-SECURITY-DEV-RELEASE.md` before using it. The new SQL migration is forward-only and has **not** been applied to Supabase. Do not deploy this source until a clean dependency install, typecheck, production build, migration review and acceptance testing have completed.
-
-
-## Rewards and administrator security development work
-
-The development branch now includes a rewards profile, opaque public FixIt IDs, qualifying-points calculations, idempotent internal points transfers (disabled by default), four-digit PIN setup/verification, TOTP administrator MFA, AAL2-gated admin RLS policies, feature-switch readiness checks, and audit history. The Solana token implementation is deliberately excluded. See `docs/REWARDS-AND-ADMIN-SECURITY-DEV-RELEASE.md` for scope, migration order, limitations and release checks.
-
-This source package is not a production deployment. Do not apply its new Supabase migrations or push it until the migration review, clean dependency install, typecheck, build and security tests have passed.
+## Known follow-up needed before release
+- Wire `arena_sync_daily_miss` and `arena_resume_active_session` into `FixItArena.tsx`.
+- Correctly handle `result_only` and the waiting-friend resume flow in the UI.
+- Confirm friend challenge heartbeat/forfeit behaviour and per-player synchronisation with two real test accounts.
+- Add a scheduled 9 pm WAT job if zero-score missed attempts must be recorded even when a user never opens FixIt again. Current RPC records missed attempts when the user next opens Arena after 9 pm.
+- Add tests for track allocation category counts and verify shared History/Current Affairs distribution. The database allocator must be reviewed before production; it is intentionally isolated from civic features.
