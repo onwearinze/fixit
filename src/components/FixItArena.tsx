@@ -86,8 +86,12 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
    if(presentError){flash(presentError.message);return}
   }
   if(!id){setQuestion(null);return}
-  const {data,error}=await supabase.from('arena_questions').select('id,category,subcategory,question_text,options,difficulty').eq('id',id).single();
+  const {data,error}=await supabase.rpc('arena_get_question_for_session',{
+   p_session_id:s.id,
+   p_question_id:id
+  });
   if(error){flash(error.message);return}
+  if(!data?.id){flash('Question is unavailable for this session.');return}
   setQuestion(data as Question);
   setAnswerFeedback(null);
   if(questionMode==='friends'){const {data:round}=await supabase.rpc('arena_friend_round_state',{p_session_id:s.id});setAnswer(round?.already_answered?(round.my_timed_out?'__timeout__':(round.my_answer||'__answered__')):null)}else setAnswer(null);
@@ -139,7 +143,16 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   if(error){flash(error.message);setAnswer(null);setAnswerFeedback(null);return}
   const correctness = typeof data?.correct === 'boolean' ? data.correct : (typeof data?.is_correct === 'boolean' ? data.is_correct : null);
   if(correctness !== null){
-   const correctAnswer = typeof data?.correct_answer === 'string' ? data.correct_answer : (typeof data?.correct_option === 'string' ? data.correct_option : undefined);
+   let correctAnswer:string|undefined;
+   if(!correctness){
+    const {data:feedback,error:feedbackError}=await supabase.rpc('arena_get_answer_feedback',{
+     p_session_id:session.id,
+     p_question_id:question.id
+    });
+    if(!feedbackError&&typeof feedback?.correct_answer==='string'){
+     correctAnswer=feedback.correct_answer;
+    }
+   }
    setAnswerFeedback({correct:correctness,correctAnswer});
   }
   if(mode==='friends'){
@@ -157,7 +170,13 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  const startDaily=async()=>{if(!supabase)return;setMode('daily');setDailyCompletion(null);setBusy(true);const {data,error}=await supabase.rpc('arena_start_daily');setBusy(false);if(error){flash(error.message);return}const s=data.session as Session;const ids=data.question_ids as string[];setSession(s);setQuestionIds(ids);setResult(null);await loadQuestion(s,ids,0,50,'daily')};
  const createInvite=async()=>{if(!supabase)return;if(friendAvailableCount<questionCount){flash(`Your track currently has only ${friendAvailableCount} eligible questions. Choose an available match length.`);return}setBusy(true);const {data,error}=await supabase.rpc('arena_create_friend_challenge',{p_question_count:questionCount});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(true);setSession({id:data.session_id,status:'waiting',track,question_count:questionCount,current_index:0,started_at:null,invite_code:data.invite_code});setInviteCode(data.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',data.invite_code);url.hash='arena';setInviteUrl(url.toString());};
  const acceptInvite=async()=>{if(!supabase||!friendCodeInput.trim())return;setBusy(true);const {data,error}=await supabase.rpc('arena_accept_friend_challenge',{p_invite_code:friendCodeInput.trim().toUpperCase()});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(false);setSession(data.session as Session);setOpponentReady(!!data.opponent_ready);flash(data.opponent_ready?'Both players are ready. The match is starting.':'Accepted. Waiting for the challenge owner to become ready.');};
- const readyFriend=async()=>{if(!supabase||!session)return;const {error:stakeError}=await supabase.rpc('arena_friend_hold_stake',{p_session_id:session.id});if(stakeError){flash(stakeError.message);return}const {data,error}=await supabase.rpc('arena_friend_ready',{p_session_id:session.id});if(error){flash(error.message);return}setOpponentReady(!!data.both_ready);if(data.both_ready&&isInviteOwner){const {data:started,error:startError}=await supabase.rpc('arena_friend_start',{p_session_id:session.id});if(startError){flash(startError.message);return}const ids=started.question_ids as string[];setQuestionIds(ids);setSession(started.session as Session);await loadQuestion(started.session as Session,ids,0,50,'friends')}else flash('Ready confirmed. Waiting for your friend. No timer has started.')};
+ const readyFriend=async()=>{
+  if(!supabase||!session)return;
+  const confirmed=window.confirm(
+   'Confirm your FixIt Arena Friend Challenge stake?\n\n5 qualifying points will be locked from your available balance. Both players must stake 5 points. The winner receives 10 points; a draw returns each player’s 5 points. A forfeiture is settled under the challenge rules.\n\nContinue?'
+  );
+  if(!confirmed)return;
+  const {error:stakeError}=await supabase.rpc('arena_friend_hold_stake',{p_session_id:session.id});if(stakeError){flash(stakeError.message);return}const {data,error}=await supabase.rpc('arena_friend_ready',{p_session_id:session.id});if(error){flash(error.message);return}setOpponentReady(!!data.both_ready);if(data.both_ready&&isInviteOwner){const {data:started,error:startError}=await supabase.rpc('arena_friend_start',{p_session_id:session.id});if(startError){flash(startError.message);return}const ids=started.question_ids as string[];setQuestionIds(ids);setSession(started.session as Session);await loadQuestion(started.session as Session,ids,0,50,'friends')}else flash('Ready confirmed. Waiting for your friend. No timer has started.')};
  useEffect(()=>{
   if(!session||session.status!=='waiting'||!supabase)return;
   const sessionId=session.id;
@@ -174,9 +193,9 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
     checking=false;return;
    }
    if(!isInviteOwner){
-    const {data:match}=await supabase!.from('arena_sessions').select('status,question_ids,track,question_count').eq('id',sessionId).maybeSingle();
+    const {data:match,error:matchError}=await supabase!.rpc('arena_friend_session_state',{p_session_id:sessionId});
     if(!active||invalidatedSessions.current.has(sessionId)){checking=false;return}
-    if(match?.status==='in_progress'&&Array.isArray(match.question_ids)&&match.question_ids.length){
+    if(!matchError&&match?.status==='in_progress'&&Array.isArray(match.question_ids)&&match.question_ids.length){
      const ids=match.question_ids as string[];
      const s={...session,status:'in_progress',current_index:0};
      setQuestionIds(ids);setSession(s);await loadQuestion(s,ids,0,50,'friends');checking=false;return;
