@@ -23,6 +23,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  const [inviteUrl,setInviteUrl]=useState('');
  const [inviteCode,setInviteCode]=useState('');
  const [questionCount,setQuestionCount]=useState<15|25|50>(15);
+ const [friendAvailableCount,setFriendAvailableCount]=useState(0);
  const [answer,setAnswer]=useState<string|null>(null);
  const [answerFeedback,setAnswerFeedback]=useState<{correct:boolean;correctAnswer?:string}|null>(null);
  const [result,setResult]=useState<{score:number;total:number;status:string}|null>(null);
@@ -41,6 +42,18 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  const localDate=new Date(now).toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
  const canPlay=!!userId&&verified;
  useEffect(()=>{const code=new URLSearchParams(window.location.search).get('arena_invite');if(code)setFriendCodeInput(code.toUpperCase())},[]);
+
+ useEffect(()=>{
+  if(!supabase||!joined)return;
+  let live=true;
+  void supabase.rpc('arena_friend_pool_availability').then(({data,error})=>{
+   if(!live)return;
+   if(error){setFriendAvailableCount(0);return}
+   setFriendAvailableCount(Number(data?.available_count)||0);
+  });
+  return()=>{live=false};
+ },[joined,track]);
+
  const loadMembership=useCallback(async()=>{if(!supabase||!userId)return;const {data,error}=await supabase.from('arena_members').select('track,is_active').eq('user_id',userId).maybeSingle();if(!error&&data){setTrack(data.track as Track);setJoined(!!data.is_active)}},[userId]);
  const loadBoard=useCallback(async()=>{if(!supabase||!verified||view!=='leaderboard')return;const {data,error}=await supabase.rpc('arena_get_leaderboard',{p_scope:scope,p_state:scope==='state'?state:null});if(error){flash(error.message);return}setLeaderboard(data||[])},[verified,view,scope,state,flash]);
  const loadPersonalStats=useCallback(async()=>{if(!supabase||!userId||!joined||view!=='arena')return;const [periods,records,nationalRank,stateRank]=await Promise.all([supabase.from('arena_period_scores').select('period_type,period_start,period_end,total_score,completed_days').eq('user_id',userId).order('period_start',{ascending:false}).limit(6),supabase.from('arena_personal_records').select('record_type,best_score,period_start,period_end,achieved_at').eq('user_id',userId),supabase.rpc('arena_get_personal_rank',{p_scope:'national',p_state:null}),state?supabase.rpc('arena_get_personal_rank',{p_scope:'state',p_state:state}):Promise.resolve({data:null,error:null})]);if(!periods.error&&!records.error)setPersonalStats({periods:periods.data||[],records:records.data||[]});const {data:consoleData,error:consoleError}=await supabase.rpc('arena_get_console_personal_performance');if(!consoleError&&consoleData?.[0])setConsolePerformance({best_score:Number(consoleData[0].best_score)||0,weekly_best_score:Number(consoleData[0].weekly_best_score)||0,current_streak:Number(consoleData[0].current_streak)||0,longest_streak:Number(consoleData[0].longest_streak)||0});setPersonalRanks({national:nationalRank.data?.[0]||null,state:stateRank.data?.[0]||null})},[userId,joined,view,state]);
@@ -142,7 +155,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  },[mode,session,question,answer,questionIds,finish,loadQuestion,flash]);
  useEffect(()=>{if(!session||!question||answer!==null||result)return;const timer=window.setInterval(()=>setSeconds(s=>{if(s<=1){window.clearInterval(timer);void submitAnswer(null,true);return 0}return s-1}),1000);return()=>window.clearInterval(timer)},[session?.id,question?.id,answer,result,submitAnswer]);
  const startDaily=async()=>{if(!supabase)return;setMode('daily');setDailyCompletion(null);setBusy(true);const {data,error}=await supabase.rpc('arena_start_daily');setBusy(false);if(error){flash(error.message);return}const s=data.session as Session;const ids=data.question_ids as string[];setSession(s);setQuestionIds(ids);setResult(null);await loadQuestion(s,ids,0,50,'daily')};
- const createInvite=async()=>{if(!supabase)return;setBusy(true);const {data,error}=await supabase.rpc('arena_create_friend_challenge',{p_question_count:questionCount});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(true);setSession({id:data.session_id,status:'waiting',track,question_count:questionCount,current_index:0,started_at:null,invite_code:data.invite_code});setInviteCode(data.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',data.invite_code);url.hash='arena';setInviteUrl(url.toString());};
+ const createInvite=async()=>{if(!supabase)return;if(friendAvailableCount<questionCount){flash(`Your track currently has only ${friendAvailableCount} eligible questions. Choose an available match length.`);return}setBusy(true);const {data,error}=await supabase.rpc('arena_create_friend_challenge',{p_question_count:questionCount});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(true);setSession({id:data.session_id,status:'waiting',track,question_count:questionCount,current_index:0,started_at:null,invite_code:data.invite_code});setInviteCode(data.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',data.invite_code);url.hash='arena';setInviteUrl(url.toString());};
  const acceptInvite=async()=>{if(!supabase||!friendCodeInput.trim())return;setBusy(true);const {data,error}=await supabase.rpc('arena_accept_friend_challenge',{p_invite_code:friendCodeInput.trim().toUpperCase()});setBusy(false);if(error){flash(error.message);return}setMode('friends');setIsInviteOwner(false);setSession(data.session as Session);setOpponentReady(!!data.opponent_ready);flash(data.opponent_ready?'Both players are ready. The match is starting.':'Accepted. Waiting for the challenge owner to become ready.');};
  const readyFriend=async()=>{if(!supabase||!session)return;const {error:stakeError}=await supabase.rpc('arena_friend_hold_stake',{p_session_id:session.id});if(stakeError){flash(stakeError.message);return}const {data,error}=await supabase.rpc('arena_friend_ready',{p_session_id:session.id});if(error){flash(error.message);return}setOpponentReady(!!data.both_ready);if(data.both_ready&&isInviteOwner){const {data:started,error:startError}=await supabase.rpc('arena_friend_start',{p_session_id:session.id});if(startError){flash(startError.message);return}const ids=started.question_ids as string[];setQuestionIds(ids);setSession(started.session as Session);await loadQuestion(started.session as Session,ids,0,50,'friends')}else flash('Ready confirmed. Waiting for your friend. No timer has started.')};
  useEffect(()=>{
@@ -265,8 +278,8 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
     </section>
     <section className="arena-console-challenge-card arena-console-friend-card">
      <div className="arena-console-card-heading"><img src="/assets/arena-console/arena-friend-battles.png" alt=""/><div><span>FRIEND BATTLES</span><h3>Challenge a friend</h3></div></div>
-     <p>Choose the number of questions for your live duel.</p>
-     <div className="arena-console-count-options" aria-label="Friend challenge question count">{([15,25,50] as const).map(n=><button type="button" key={n} className={questionCount===n?'selected':''} disabled={busy} onClick={()=>setQuestionCount(n)}>{n}</button>)}</div>
+     <p>Choose the number of questions for your live duel. Available now: {friendAvailableCount} distinct questions for your track.</p>
+     <div className="arena-console-count-options" aria-label="Friend challenge question count">{([15,25,50] as const).map(n=><button type="button" key={n} className={questionCount===n?'selected':''} disabled={busy||friendAvailableCount<n} title={friendAvailableCount<n?`Only ${friendAvailableCount} eligible questions are currently available`:undefined} onClick={()=>setQuestionCount(n)}>{n}</button>)}</div>
      <button className="arena-console-friend-cta" disabled={busy} onClick={()=>void createInvite()}><Link2 size={16}/>{busy?'CREATING…':'CREATE CHALLENGE'}</button>
      {inviteUrl&&<div className="arena-console-invite"><span>Invitation ready · {inviteCode}</span><button type="button" onClick={()=>void copyInvite()}><Copy size={14}/> COPY LINK</button><button type="button" onClick={()=>void copyInviteCode()}><Copy size={14}/> COPY CODE</button></div>}
      <div className="arena-console-join-code"><input aria-label="Friend challenge code" value={friendCodeInput} onChange={e=>setFriendCodeInput(e.target.value.toUpperCase())} placeholder="ENTER FRIEND CODE"/><button disabled={busy||!friendCodeInput.trim()} onClick={()=>void acceptInvite()}>JOIN</button></div>
