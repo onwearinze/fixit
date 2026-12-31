@@ -302,3 +302,97 @@
     max-height: 66px;
   }
 }
+
+/* Arena navigation: two prominent actions */
+.arena-console-rebuilt .arena-console-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 2px 0;
+}
+.arena-console-rebuilt .arena-console-shortcuts button {
+  min-height: 54px;
+  padding: 12px 10px;
+  border: 1px solid #79b991;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fafffb, #d9f0e0);
+  box-shadow: 0 5px 14px rgba(22,83,49,.12), inset 0 1px #fff;
+  color: #17432d;
+  font-size: clamp(11px, 2.5vw, 15px);
+  font-weight: 900;
+  letter-spacing: .2px;
+  text-align: center;
+}
+.arena-console-rebuilt .arena-console-shortcuts button:active {
+  transform: translateY(1px);
+}
+
+/* Larger Daily Challenge and Friend Battles emblems */
+.arena-console-rebuilt .arena-console-card-heading {
+  min-height: 88px;
+}
+.arena-console-rebuilt .arena-console-card-heading img {
+  width: 88px;
+  height: 88px;
+  flex-basis: 88px;
+}
+@media (max-width: 640px) {
+  .arena-console-rebuilt .arena-console-card-heading {
+    min-height: 82px;
+  }
+  .arena-console-rebuilt .arena-console-card-heading img {
+    width: 82px;
+    height: 82px;
+    flex-basis: 82px;
+  }
+}
+
+/* Visible right/wrong answer feedback */
+.arena-play .arena-options button.arena-answer-correct {
+  border: 2px solid #168b45;
+  background: #d7f8df;
+  color: #075c2c;
+  box-shadow: 0 0 0 2px rgba(22,139,69,.12);
+}
+.arena-play .arena-options button.arena-answer-wrong {
+  border: 2px solid #c83232;
+  background: #ffe0e0;
+  color: #8b1717;
+}
+.arena-answer-feedback {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.45;
+}
+.arena-answer-feedback.is-correct {
+  border: 1px solid #58b879;
+  background: #e0f8e7;
+  color: #075c2c;
+}
+.arena-answer-feedback.is-wrong {
+  border: 1px solid #e18a8a;
+  background: #fff0f0;
+  color: #8b1717;
+}
+.arena-next-question {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 12px;
+  padding: 10px 16px;
+  border: 1px solid #7dbd91;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #eaffef, #ccebd5);
+  color: #17432d;
+  font-size: 13px;
+  font-weight: 900;
+}
+.arena-next-question:disabled {
+  opacity: .6;
+}

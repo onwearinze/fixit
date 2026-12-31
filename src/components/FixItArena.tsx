@@ -24,6 +24,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  const [inviteCode,setInviteCode]=useState('');
  const [questionCount,setQuestionCount]=useState<15|25|50>(15);
  const [answer,setAnswer]=useState<string|null>(null);
+ const [answerFeedback,setAnswerFeedback]=useState<{correct:boolean;correctAnswer?:string}|null>(null);
  const [result,setResult]=useState<{score:number;total:number;status:string}|null>(null);
  const [dailyCompletion,setDailyCompletion]=useState<{score:number;total:number}|null>(null);
  const invalidatedSessions=useRef(new Set<string>());
@@ -75,6 +76,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   const {data,error}=await supabase.from('arena_questions').select('id,category,subcategory,question_text,options,difficulty').eq('id',id).single();
   if(error){flash(error.message);return}
   setQuestion(data as Question);
+  setAnswerFeedback(null);
   if(mode==='friends'){const {data:round}=await supabase.rpc('arena_friend_round_state',{p_session_id:s.id});setAnswer(round?.already_answered?(round.my_timed_out?'__timeout__':(round.my_answer||'__answered__')):null)}else setAnswer(null);
   setSeconds(Math.max(1,Math.min(50,timeLeft)));
 },[flash,mode]);
@@ -121,15 +123,21 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   setAnswer(value||'__timeout__');
   const rpc=mode==='friends'?'arena_friend_submit_answer':'arena_submit_answer';
   const {data,error}=await supabase.rpc(rpc,{p_session_id:session.id,p_question_id:question.id,p_answer:value,p_timed_out:timeout});
-  if(error){flash(error.message);setAnswer(null);return}
+  if(error){flash(error.message);setAnswer(null);setAnswerFeedback(null);return}
+  const correctness = typeof data?.correct === 'boolean' ? data.correct : (typeof data?.is_correct === 'boolean' ? data.is_correct : null);
+  if(correctness !== null){
+   const correctAnswer = typeof data?.correct_answer === 'string' ? data.correct_answer : (typeof data?.correct_option === 'string' ? data.correct_option : undefined);
+   setAnswerFeedback({correct:correctness,correctAnswer});
+  }
   if(mode==='friends'){
    const next=Number(data?.next_index??session.current_index);
    if(data?.status==='completed'||data?.settled){setSession(null);setQuestion(null);setQuestionIds([]);clearInviteState();setResult({score:Number(data?.score??0),total:session.question_count,status:'completed'});void loadBoard();return}
-   if(data?.round_complete){setSession({...session,current_index:next});await loadQuestion(session,questionIds,next)}
+   if(data?.round_complete){await new Promise(resolve=>window.setTimeout(resolve,1100));setSession({...session,current_index:next});await loadQuestion(session,questionIds,next)}
    return;
   }
   const next=Number(data?.next_index??session.current_index+1);
-  if(next>=session.question_count){await finish();return}
+  if(next>=session.question_count){await new Promise(resolve=>window.setTimeout(resolve,1100));await finish();return}
+  await new Promise(resolve=>window.setTimeout(resolve,1100));
   setSession({...session,current_index:next});await loadQuestion(session,questionIds,next)
  },[mode,session,question,answer,questionIds,finish,loadQuestion,flash]);
  useEffect(()=>{if(!session||!question||answer!==null||result)return;const timer=window.setInterval(()=>setSeconds(s=>{if(s<=1){window.clearInterval(timer);void submitAnswer(null,true);return 0}return s-1}),1000);return()=>window.clearInterval(timer)},[session?.id,question?.id,answer,result,submitAnswer]);
@@ -264,14 +272,21 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
      <div className="arena-console-join-code"><input aria-label="Friend challenge code" value={friendCodeInput} onChange={e=>setFriendCodeInput(e.target.value.toUpperCase())} placeholder="ENTER FRIEND CODE"/><button disabled={busy||!friendCodeInput.trim()} onClick={()=>void acceptInvite()}>JOIN</button></div>
     </section>
    </div>
-   <nav className="arena-console-shortcuts" aria-label="Arena shortcuts">
-    <button type="button" aria-label="Leaderboard" title="Leaderboard" onClick={()=>onNavigate?.('leaderboard')}><img src="/assets/arena-console/arena-leaderboard.png" alt="Leaderboard"/></button>
-    <button type="button" aria-label="My Records" title="My Records" onClick={()=>document.getElementById('arena-console-records')?.scrollIntoView({behavior:'smooth',block:'center'})}><img src="/assets/arena-console/arena-my-records.png" alt="My Records"/></button>
-    <button type="button" aria-label="Badges" title="Badges" onClick={()=>onNavigate?.('profile')}><img src="/assets/arena-console/arena-badges.png" alt="Badges"/></button>
-    <button type="button" aria-label="Rewards" title="Rewards" onClick={()=>onNavigate?.('profile')}><img src="/assets/arena-console/arena-rewards.png" alt="Rewards"/></button>
-    <button type="button" aria-label="How it Works" title="How it Works" onClick={()=>onNavigate?.('howitworks')}><img src="/assets/arena-console/arena-how-it-works.png" alt="How it Works"/></button>
+   <nav className="arena-console-shortcuts" aria-label="Arena navigation">
+    <button type="button" onClick={()=>onNavigate?.('leaderboard')}>CHECK LEADERBOARD</button>
+    <button type="button" onClick={()=>onNavigate?.('profile')}>MY PROFILE</button>
    </nav>
-   {(session||result)&&<div className="arena-console-session">{session&&session.status==='waiting'?<div className="arena-waiting"><Users size={25}/><h3>Waiting for both players</h3><p>Questions and timers will not begin until both friends are present and ready.</p><button className="arena-console-primary" onClick={()=>void readyFriend()}>I’m ready</button>{inviteUrl&&<div className="arena-invite-link"><span>{inviteUrl}</span><button onClick={()=>void copyInvite()}>Copy challenge link</button>{inviteCode&&<button onClick={()=>void copyInviteCode()}>Copy challenge code</button>}</div>}<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel challenge</button><button className="btn btn-outline" onClick={()=>void cancelAbandoned()}>Cancel if opponent has been inactive for 5 minutes</button></div>:session&&question?<div className="arena-play"><div className="arena-play-top"><span>Question {session.current_index+1} of {session.question_count}</span><b className={seconds<=10?'urgent':''}><Clock3 size={15}/>{seconds}s</b></div><div className="arena-progress"><i style={{width:`${((session.current_index+1)/session.question_count)*100}%`}}/></div><span className="arena-category">{question.category} · {question.subcategory}</span><h3>{question.question_text}</h3><div className="arena-options">{letters.map(letter=><button key={letter} disabled={answer!==null} onClick={()=>void submitAnswer(letter)}><b>{letter}</b>{question.options?.[letter]}</button>)}</div><p className="arena-footnote">{mode==='friends'&&answer!==null?'Answer recorded. Waiting for your opponent to finish this round.':'Unanswered questions score zero and advance automatically after 50 seconds.'}</p>{mode==='friends'&&<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel and forfeit match</button>}</div>:result?<div className="arena-result"><Medal size={34}/><h3>{result.status==='opponent_forfeited'?'You win — opponent forfeited':result.status==='forfeited'?'Challenge forfeited':'Challenge complete'}</h3><strong>{result.score} / {result.total}</strong><p>{result.status==='opponent_forfeited'?'Your opponent disconnected or cancelled after the match began.':result.status==='forfeited'?'This match has ended by forfeiture.':'Your score has been recorded.'}</p><button className="arena-console-primary" onClick={()=>setResult(null)}>Finish</button></div>:null}</div>}
+   {(session||result)&&<div className="arena-console-session">{session&&session.status==='waiting'?<div className="arena-waiting"><Users size={25}/><h3>Waiting for both players</h3><p>Questions and timers will not begin until both friends are present and ready.</p><button className="arena-console-primary" onClick={()=>void readyFriend()}>I’m ready</button>{inviteUrl&&<div className="arena-invite-link"><span>{inviteUrl}</span><button onClick={()=>void copyInvite()}>Copy challenge link</button>{inviteCode&&<button onClick={()=>void copyInviteCode()}>Copy challenge code</button>}</div>}<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel challenge</button><button className="btn btn-outline" onClick={()=>void cancelAbandoned()}>Cancel if opponent has been inactive for 5 minutes</button></div>:session&&question?<div className="arena-play"><div className="arena-play-top"><span>Question {session.current_index+1} of {session.question_count}</span><b className={seconds<=10?'urgent':''}><Clock3 size={15}/>{seconds}s</b></div><div className="arena-progress"><i style={{width:`${((session.current_index+1)/session.question_count)*100}%`}}/></div><span className="arena-category">{question.category} · {question.subcategory}</span><h3>{question.question_text}</h3><div className="arena-options">{letters.map(letter=>{
+ const selected=answer===letter;
+ const isCorrect=answerFeedback?.correct===true&&selected;
+ const isWrong=answerFeedback?.correct===false&&selected;
+ const showCorrect=answerFeedback?.correct===false&&answerFeedback.correctAnswer===letter;
+ return <button key={letter} disabled={answer!==null} className={isCorrect||showCorrect?'arena-answer-correct':isWrong?'arena-answer-wrong':''} onClick={()=>void submitAnswer(letter)}><b>{letter}</b>{question.options?.[letter]}{isCorrect?' ✓':isWrong?' ✕':showCorrect?' ✓':''}</button>;
+})}</div>
+{answerFeedback&&<div className={`arena-answer-feedback ${answerFeedback.correct?'is-correct':'is-wrong'}`} role="status">{answerFeedback.correct?'Correct answer. Well done!':'That answer is incorrect.'}{answerFeedback.correctAnswer&& !answerFeedback.correct?` Correct answer: ${answerFeedback.correctAnswer}`:''}</div>}
+<p className="arena-footnote">{mode==='friends'&&answer!==null?'Answer recorded. Waiting for your opponent to finish this round.':'Unanswered questions score zero and advance automatically after 50 seconds.'}</p>
+{mode==='friends'&&answer===null&&<button className="arena-next-question" disabled={busy} onClick={()=>void submitAnswer(null,true)}>NEXT QUESTION <ArrowRight size={17}/></button>}
+{mode==='friends'&&<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel and forfeit match</button>}</div>:result?<div className="arena-result"><Medal size={34}/><h3>{result.status==='opponent_forfeited'?'You win — opponent forfeited':result.status==='forfeited'?'Challenge forfeited':'Challenge complete'}</h3><strong>{result.score} / {result.total}</strong><p>{result.status==='opponent_forfeited'?'Your opponent disconnected or cancelled after the match began.':result.status==='forfeited'?'This match has ended by forfeiture.':'Your score has been recorded.'}</p><button className="arena-console-primary" onClick={()=>setResult(null)}>Finish</button></div>:null}</div>}
    <section className="arena-console-records" id="arena-console-records"><h3><span>▮▮▮</span> YOUR ARENA RECORDS</h3><div className="arena-console-record-grid"><article><img src="/assets/arena-console/arena-best-score.png" alt=""/><span>Best Score Ever</span><b>{consolePerformance.best_score}/15</b></article><article><img src="/assets/arena-console/arena-weekly-best-score.png" alt=""/><span>Weekly Best Ever</span><b>{consolePerformance.weekly_best_score}</b></article><article><img src="/assets/arena-console/arena-daily-challenge-streak.png" alt=""/><span>Current Daily Streak</span><b>{consolePerformance.current_streak} days</b></article><article><img src="/assets/arena-console/arena-longest-daily-streak.png" alt=""/><span>Longest Daily Streak</span><b>{consolePerformance.longest_streak} days</b></article></div><div className="arena-console-rank"><b>Your leaderboard positions</b><span>{personalRanks.national?`National #${personalRanks.national.position}`:'National —'}</span><span>{personalRanks.state?`${state} #${personalRanks.state.position}`:`${state} —`}</span><button onClick={()=>void loadPersonalStats()} aria-label="Refresh personal records"><RefreshCw size={15}/></button></div></section>
    <div className="arena-leave-footer"><span>Membership settings</span><button onClick={()=>void leave()}>Leave Arena</button></div>
   </div>}
