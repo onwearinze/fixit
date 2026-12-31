@@ -238,15 +238,31 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   {!canPlay?<div className="arena-console-gate"><img src="/assets/arena-console/arena-emblem.png" alt="FixIt Knowledge Arena"/><h2>Enter the Arena</h2><p>{!userId?'Sign in to enter FixIt Arena.':'Verify your locality to participate in FixIt Arena.'}</p></div>:!joined?<div className="arena-console-stage arena-console-unjoined">
    <div className="arena-console-hero"><img className="arena-console-emblem" src="/assets/arena-console/arena-emblem.png" alt="FixIt Knowledge Arena"/><h2>Think fast. Rise higher.</h2><p>Daily knowledge battles and live friend challenges.</p></div>
    <div className="arena-console-join"><h3>Choose your Arena track</h3><p>Your track determines the questions you receive. You can join only one track at a time.</p><div className="arena-console-track-options">{(['art','science','hybrid'] as Track[]).map(t=><button key={t} className={track===t?'selected':''} onClick={()=>setTrack(t)}><img src={`/assets/arena-console/${t==='art'?'arts':t}-track-button.png`} alt={`${trackLabel[t]} track`}/></button>)}</div><button className="arena-console-primary" disabled={busy} onClick={()=>void join()}>{busy?'Joining…':'Join FixIt Arena'}</button></div>
-  </div>:<div className="arena-console-stage">
-   <div className="arena-console-hero"><img className="arena-console-emblem" src="/assets/arena-console/arena-emblem.png" alt="FixIt Knowledge Arena"/><h2>Think fast. Rise higher.</h2><p>Daily knowledge battles and live friend challenges.</p></div>
-   <div className="arena-console-member"><img className="arena-console-member-medal" src="/assets/arena-console/arena-member-emblem.png" alt="Arena member medal"/><img className="arena-console-member-label" src="/assets/arena-console/arena-member.png" alt="Arena member"/><img className="arena-console-track" src={`/assets/arena-console/${track==='art'?'arts':track}-track-button.png`} alt={`${selectedTrack} track`}/></div>
-   <div className="arena-console-controller-wrap">
-    <img className="arena-console-controller" src="/assets/arena-console/arena-game-controller.png" alt="FixIt Arena game controller"/>
-    <div className="arena-console-controls">
-     <div className="arena-console-mode arena-console-daily"><img className="arena-console-mode-emblem" src="/assets/arena-console/arena-daily-challenge.png" alt="Daily Challenge"/><div className="arena-console-mode-meta"><span><b>15</b> Questions</span><span><b>50s</b> Each</span></div>{dailyCompletion?<div className="arena-console-complete">Completed · {dailyCompletion.score}/{dailyCompletion.total}</div>:<button className="arena-console-play" disabled={!challengeOpen||busy} onClick={()=>{setMode('daily');void startDaily()}}><Play size={17} fill="currentColor"/>{busy?'PREPARING…':challengeOpen?'PLAY TODAY':'CHALLENGE CLOSED'}</button>}</div>
-     <div className="arena-console-mode arena-console-friends"><img className="arena-console-mode-emblem" src="/assets/arena-console/arena-friend-battles.png" alt="Friend Battles"/><p>Choose 15, 25 or 50 questions and challenge a friend.</p><div className="arena-console-count-options" aria-label="Friend challenge question count">{([15,25,50] as const).map(n=><button type="button" key={n} className={questionCount===n?'selected':''} disabled={busy} onClick={()=>setQuestionCount(n)}>{n}</button>)}</div><button className="arena-console-friend-cta" disabled={busy} onClick={()=>void createInvite()}><Link2 size={15}/> {busy?'CREATING…':'CREATE CHALLENGE'}</button>{inviteUrl&&<div className="arena-console-invite"><span>Challenge link ready</span><button type="button" onClick={()=>void copyInvite()}><Copy size={13}/> COPY LINK</button>{inviteCode&&<button type="button" onClick={()=>void copyInviteCode()}><Copy size={13}/> COPY CODE</button>}</div>}<div className="arena-console-join-code"><input aria-label="Friend challenge code" value={friendCodeInput} onChange={e=>setFriendCodeInput(e.target.value.toUpperCase())} placeholder="ENTER CODE"/><button disabled={busy||!friendCodeInput.trim()} onClick={()=>void acceptInvite()}>JOIN</button></div></div>
-    </div>
+  </div>:<div className="arena-console-stage arena-console-rebuilt">
+   <div className="arena-console-hero">
+    <img className="arena-console-emblem" src="/assets/arena-console/arena-emblem.png" alt="FixIt Knowledge Arena"/>
+    <h2>Think fast. Rise higher.</h2>
+    <p>Daily knowledge battles and live friend challenges.</p>
+   </div>
+   <div className="arena-console-member">
+    <img className="arena-console-member-medal" src="/assets/arena-console/arena-member-emblem.png" alt="Arena member medal"/>
+    <img className="arena-console-member-label" src="/assets/arena-console/arena-member.png" alt="Arena member"/>
+    <img className="arena-console-track" src={`/assets/arena-console/${track==='art'?'arts':track}-track-button.png`} alt={`${selectedTrack} track`}/>
+   </div>
+   <div className="arena-console-challenge-grid">
+    <section className="arena-console-challenge-card arena-console-daily-card">
+     <div className="arena-console-card-heading"><img src="/assets/arena-console/arena-daily-challenge.png" alt=""/><div><span>DAILY CHALLENGE</span><h3>Play today's challenge</h3></div></div>
+     <p>15 questions · 50 seconds per question</p>
+     {dailyCompletion?<div className="arena-console-complete">Completed today · {dailyCompletion.score}/{dailyCompletion.total}</div>:<button className="arena-console-play" disabled={!challengeOpen||busy} onClick={()=>{setMode('daily');void startDaily()}}><Play size={17} fill="currentColor"/>{busy?'PREPARING…':challengeOpen?'PLAY TODAY':'CHALLENGE CLOSED'}</button>}
+    </section>
+    <section className="arena-console-challenge-card arena-console-friend-card">
+     <div className="arena-console-card-heading"><img src="/assets/arena-console/arena-friend-battles.png" alt=""/><div><span>FRIEND BATTLES</span><h3>Challenge a friend</h3></div></div>
+     <p>Choose the number of questions for your live duel.</p>
+     <div className="arena-console-count-options" aria-label="Friend challenge question count">{([15,25,50] as const).map(n=><button type="button" key={n} className={questionCount===n?'selected':''} disabled={busy} onClick={()=>setQuestionCount(n)}>{n}</button>)}</div>
+     <button className="arena-console-friend-cta" disabled={busy} onClick={()=>void createInvite()}><Link2 size={16}/>{busy?'CREATING…':'CREATE CHALLENGE'}</button>
+     {inviteUrl&&<div className="arena-console-invite"><span>Invitation ready · {inviteCode}</span><button type="button" onClick={()=>void copyInvite()}><Copy size={14}/> COPY LINK</button><button type="button" onClick={()=>void copyInviteCode()}><Copy size={14}/> COPY CODE</button></div>}
+     <div className="arena-console-join-code"><input aria-label="Friend challenge code" value={friendCodeInput} onChange={e=>setFriendCodeInput(e.target.value.toUpperCase())} placeholder="ENTER FRIEND CODE"/><button disabled={busy||!friendCodeInput.trim()} onClick={()=>void acceptInvite()}>JOIN</button></div>
+    </section>
    </div>
    <nav className="arena-console-shortcuts" aria-label="Arena shortcuts">
     <button onClick={()=>onNavigate?.('leaderboard')}><img src="/assets/arena-console/arena-leaderboard.png" alt=""/><span>Leaderboard</span></button>

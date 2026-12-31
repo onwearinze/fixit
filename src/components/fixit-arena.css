@@ -91,3 +91,38 @@
 .arena-console-friends .arena-console-join-code{margin-top:5px}
 .arena-console-reward{cursor:default}
 @media(max-width:480px){.arena-console-count-options button{min-width:26px;padding:3px 5px;font-size:9px}.arena-console-invite{font-size:7px}.arena-console-invite button{font-size:7px}}
+
+
+/* Rebuilt Arena: controller-free, responsive content layout */
+.arena-console-stage.arena-console-rebuilt{min-height:0;gap:20px;padding:clamp(16px,3vw,30px);background:radial-gradient(ellipse at 50% 0%,rgba(17,151,82,.34),transparent 42%),linear-gradient(155deg,#003b29 0%,#00291d 54%,#001d15 100%)}
+.arena-console-rebuilt:before{background:radial-gradient(circle at 12% 18%,#4aff9b12 0 1px,transparent 2px),radial-gradient(circle at 86% 35%,#4aff9b12 0 1px,transparent 2px);background-size:46px 46px;opacity:.5}
+.arena-console-rebuilt .arena-console-hero{padding:0 8px}
+.arena-console-rebuilt .arena-console-emblem{width:min(66%,330px);max-height:150px}
+.arena-console-rebuilt .arena-console-member{width:min(100%,560px);margin:0 auto}
+.arena-console-challenge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.arena-console-challenge-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:16px;border:1px solid #54d995;border-radius:18px;background:linear-gradient(145deg,rgba(5,91,57,.96),rgba(0,48,32,.98));box-shadow:0 10px 26px #00180f55,inset 0 1px #b0ffd22a;color:#f5fff8}
+.arena-console-card-heading{display:flex;align-items:center;gap:11px;min-height:66px}
+.arena-console-card-heading img{width:66px;height:66px;flex:0 0 66px;object-fit:contain}
+.arena-console-card-heading span{display:block;color:#baff4b;font-size:9px;font-weight:950;letter-spacing:1.1px}
+.arena-console-card-heading h3{margin:3px 0 0;color:#fff;font-size:clamp(14px,2vw,19px);line-height:1.2}
+.arena-console-challenge-card>p{margin:10px 0 14px;color:#d9f5e5;font-size:11px;line-height:1.5}
+.arena-console-challenge-card .arena-console-play,.arena-console-challenge-card .arena-console-friend-cta{width:100%;min-height:44px;margin-top:auto;font-size:12px}
+.arena-console-challenge-card .arena-console-count-options{justify-content:flex-start;gap:8px;margin:0 0 12px}
+.arena-console-challenge-card .arena-console-count-options button{min-width:48px;min-height:38px;border-radius:10px;font-size:12px}
+.arena-console-challenge-card .arena-console-join-code{margin-top:10px;gap:7px}
+.arena-console-challenge-card .arena-console-join-code input{flex:1;width:auto;min-height:40px;padding:8px;border-radius:9px;font-size:10px}
+.arena-console-challenge-card .arena-console-join-code button{flex:0 0 64px;border-radius:9px;font-size:10px}
+.arena-console-challenge-card .arena-console-invite{gap:8px;margin-top:10px;padding:9px;font-size:10px}
+.arena-console-challenge-card .arena-console-invite span{font-size:10px;overflow-wrap:anywhere}
+.arena-console-challenge-card .arena-console-invite button{min-height:34px;padding:7px 9px;font-size:9px}
+.arena-console-rebuilt .arena-console-shortcuts{gap:10px;margin:0}
+.arena-console-rebuilt .arena-console-shortcuts button{gap:7px;padding:8px 3px;font-size:10px}
+.arena-console-rebuilt .arena-console-shortcuts img{max-width:78px;max-height:78px}
+.arena-console-rebuilt .arena-console-records{padding:18px;background:linear-gradient(145deg,#005333,#003320)}
+.arena-console-rebuilt .arena-console-record-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.arena-console-rebuilt .arena-console-record-grid article{min-height:132px;padding:10px 6px}
+.arena-console-rebuilt .arena-console-record-grid span{white-space:normal;line-height:1.35;font-size:10px}
+.arena-console-rebuilt .arena-console-record-grid img{width:44px;height:48px}
+.arena-console-rebuilt .arena-console-record-grid b{font-size:clamp(16px,2.5vw,22px)}
+.arena-console-rebuilt .arena-console-reward{cursor:default}
+@media(max-width:640px){.arena-console-stage.arena-console-rebuilt{padding:15px 12px 20px;gap:15px}.arena-console-rebuilt .arena-console-emblem{width:min(78%,285px);max-height:120px}.arena-console-challenge-grid{grid-template-columns:1fr;gap:11px}.arena-console-challenge-card{padding:13px}.arena-console-card-heading{min-height:58px}.arena-console-card-heading img{width:58px;height:58px;flex-basis:58px}.arena-console-challenge-card>p{margin:7px 0 11px}.arena-console-rebuilt .arena-console-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.arena-console-rebuilt .arena-console-shortcuts img{width:100%;max-height:58px}.arena-console-rebuilt .arena-console-shortcuts button{font-size:clamp(7px,2.2vw,10px)}.arena-console-rebuilt .arena-console-record-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arena-console-rebuilt .arena-console-record-grid article{min-height:120px}}
