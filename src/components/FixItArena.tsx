@@ -87,26 +87,26 @@ useEffect(()=>{void loadMembership()},[loadMembership]);
    if(!live)return;
    if(error){flash(error.message);return}
    if(!data?.found)return;
-   const {data:row,error:rowError}=await supabase!.from('arena_sessions')
-    .select('id,owner_id,session_type,status,track,question_count,question_ids,started_at,invite_code')
-    .eq('id',data.session_id).maybeSingle();
-   if(!live)return;
-   if(rowError||!row){if(rowError)flash(rowError.message);return}
-   const restored:Session={id:row.id,status:row.status,track:row.track as Track,
-    question_count:row.question_count,current_index:Number(data.current_index||0),
-    started_at:row.started_at,invite_code:row.invite_code};
-   setMode(row.session_type==='friend'?'friends':'daily');
+   // The recovery RPC returns only this participant's authorised session payload.
+   // Do not query protected owner_id/session_type/invite_code columns directly.
+   const ids=Array.isArray(data.question_ids)?data.question_ids as string[]:[];
+   const restored:Session={
+    id:String(data.session_id),status:String(data.status),track:data.track as Track,
+    question_count:Number(data.question_count),current_index:Number(data.current_index||0),
+    started_at:null,invite_code:data.invite_code||null
+   };
+   setMode(data.session_type==='friend'?'friends':'daily');
    setSession(restored);
-   setQuestionIds(Array.isArray(row.question_ids)?row.question_ids:[]);
-   setIsInviteOwner(row.owner_id===userId);
-   if(row.invite_code){setInviteCode(row.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',row.invite_code);url.hash='arena';setInviteUrl(url.toString())}
-   if(row.session_type==='friend'&&row.status==='in_progress'){
-    await loadQuestion(restored,row.question_ids,Number(data.current_index||0),Number(data.remaining_seconds||50));
+   setQuestionIds(ids);
+   setIsInviteOwner(!!data.is_owner);
+   if(data.invite_code){setInviteCode(data.invite_code);const url=new URL(window.location.href);url.searchParams.set('arena_invite',data.invite_code);url.hash='arena';setInviteUrl(url.toString())}
+   if(data.result_only){setResult({score:Number(data.score||0),total:Number(data.question_count||restored.question_count),status:data.status==='forfeited'?'forfeited':'completed'});setSession(null);setQuestion(null);return}
+   if(data.status==='waiting'){setQuestion(null);return}
+   if(data.session_type==='friend'&&data.status==='in_progress'){
+    await loadQuestion(restored,ids,Number(data.current_index||0),Number(data.remaining_seconds||50));
     return;
    }
-   if(data.result_only){setResult({score:Number(data.score||0),total:Number(data.question_count||row.question_count),status:data.status==='forfeited'?'forfeited':'completed'});setSession(null);setQuestion(null);return}
-   if(data.status==='waiting'){setQuestion(null);return}
-   if(data.status==='in_progress'&&data.question_id){await loadQuestion(restored,row.question_ids,Number(data.current_index||0),Number(data.remaining_seconds||50));}
+   if(data.status==='in_progress'&&data.question_id){await loadQuestion(restored,ids,Number(data.current_index||0),Number(data.remaining_seconds||50));}
   })();
   return()=>{live=false};
  },[joined,userId,loadQuestion,flash]);
