@@ -288,7 +288,7 @@ begin
  end if;
  return jsonb_build_object('forfeited',true,'winner_user_id',v_winner,'status','forfeited');
 end $$;
-create or replace function public.arena_get_leaderboard(p_scope text,p_state text default null) returns table(position bigint,display_name text,public_id text,total_score bigint,total_elapsed_seconds bigint) language plpgsql security definer set search_path='' as $$
+create or replace function public.arena_get_leaderboard(p_scope text,p_state text default null) returns table("position" bigint,display_name text,public_id text,total_score bigint,total_elapsed_seconds bigint) language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null then raise exception 'Sign in to view Arena rankings.'; end if;
  if p_scope not in ('national','state') then raise exception 'Invalid leaderboard scope.'; end if;
