@@ -140,29 +140,7 @@ revoke all on function public.fixit_user_qualifying_points_decimal(uuid) from pu
 
 -- Friend stake helper: each player stakes 5.00 before match starts. Ledger debit is
 -- paired with the held stake row and idempotency key; no client can write ledger rows.
-create or replace function public.arena_friend_hold_stake(p_session_id uuid)
-returns jsonb language plpgsql security definer set search_path='' as $$
-declare u uuid:=auth.uid(); n integer;
-begin
- if u is null then raise exception 'Sign in first.'; end if;
- perform 1 from public.arena_sessions where id=p_session_id and session_type='friend' and status='waiting' for update;
- if not found then raise exception 'Friend challenge is not waiting.'; end if;
- if not exists(select 1 from public.arena_session_participants where session_id=p_session_id and user_id=u and not forfeited) then
-   raise exception 'You are not an active participant.';
- end if;
- if exists(select 1 from public.arena_friend_stakes where session_id=p_session_id and user_id=u) then
-   return jsonb_build_object('held',true,'already_held',true);
- end if;
- if (select coalesce(sum(points),0) from public.community_points_ledger where user_id=u) < 5 then
-   raise exception 'You need at least 5.00 available qualifying points to stake.';
- end if;
- insert into public.community_points_ledger(user_id,points,event_type,idempotency_key,details)
- values(u,-5.00,'arena_friend_stake_out','arena-stake-out:'||p_session_id::text||':'||u::text,
-   jsonb_build_object('session_id',p_session_id,'stake',5.00));
- insert into public.arena_friend_stakes(session_id,user_id,stake,status)
- values(p_session_id,u,5.00,'held');
- return jsonb_build_object('held',true,'stake',5.00);
-end $$;
+
 
 -- NOTE: The point-balance check above is deliberately followed by a transaction-level
 -- advisory lock to serialize competing stake requests.

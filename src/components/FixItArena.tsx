@@ -43,7 +43,35 @@ export function FixItArena({userId,state,verified,flash}:Props){
  useEffect(()=>{const update=()=>setConnection(navigator.onLine?'online':'offline');window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)}},[]);
  const join=async()=>{if(!supabase||!userId)return;setBusy(true);const {error}=await supabase.rpc('arena_join',{p_track:track});setBusy(false);if(error){flash(error.message);return}setJoined(true);flash('You have joined FixIt Arena.');};
  const leave=async()=>{if(!supabase)return;const {error}=await supabase.rpc('arena_leave');if(error)flash(error.message);else{setJoined(false);setSession(null);flash('You have left FixIt Arena.')}};
- const loadQuestion=useCallback(async(s:Session,ids:string[],index:number,remainingSeconds=50)=>{if(!supabase)return;const id=ids[index];if(!id){setQuestion(null);return}if(mode!=='friends'){const {error:presentError}=await supabase.rpc('arena_present_question',{p_session_id:s.id,p_question_id:id});if(presentError){flash(presentError.message);return}}const {data,error}=await supabase.from('arena_questions').select('id,category,subcategory,question_text,options,difficulty').eq('id',id).single();if(error){flash(error.message);return}setQuestion(data as Question);setAnswer(null);setSeconds(Math.max(1,Math.min(50,remainingSeconds)))},[flash,mode]);
+ const loadQuestion=useCallback(async(s:Session,ids:string[],index:number,remainingSeconds=50)=>{
+  if(!supabase)return;
+  let id=ids[index];
+  let timeLeft=remainingSeconds;
+  let currentIndex=index;
+  if(mode==='friends'){
+   const {data:round,error:roundError}=await supabase.rpc('arena_friend_round_state',{p_session_id:s.id});
+   if(roundError){flash(roundError.message);return}
+   if(round?.status==='completed'||round?.status==='forfeited'||!round?.question_id){
+    setQuestion(null);
+    setSession(prev=>prev?{...prev,status:round?.status||prev.status}:prev);
+    return;
+   }
+   id=String(round.question_id);
+   currentIndex=Number(round.index??index);
+   timeLeft=Number(round.remaining_seconds??50);
+   setSession(prev=>prev?{...prev,current_index:currentIndex}:prev);
+  }else{
+   if(!id){setQuestion(null);return}
+   const {error:presentError}=await supabase.rpc('arena_present_question',{p_session_id:s.id,p_question_id:id});
+   if(presentError){flash(presentError.message);return}
+  }
+  if(!id){setQuestion(null);return}
+  const {data,error}=await supabase.from('arena_questions').select('id,category,subcategory,question_text,options,difficulty').eq('id',id).single();
+  if(error){flash(error.message);return}
+  setQuestion(data as Question);
+  setAnswer(null);
+  setSeconds(Math.max(1,Math.min(50,timeLeft)));
+},[flash,mode]);
 useEffect(()=>{void loadMembership()},[loadMembership]);
  const recoveryStarted=useRef(false);
  useEffect(()=>{
@@ -102,7 +130,36 @@ useEffect(()=>{void loadMembership()},[loadMembership]);
  const readyFriend=async()=>{if(!supabase||!session)return;const {error:stakeError}=await supabase.rpc('arena_friend_hold_stake',{p_session_id:session.id});if(stakeError){flash(stakeError.message);return}const {data,error}=await supabase.rpc('arena_friend_ready',{p_session_id:session.id});if(error){flash(error.message);return}setOpponentReady(!!data.both_ready);if(data.both_ready&&isInviteOwner){const {data:started,error:startError}=await supabase.rpc('arena_friend_start',{p_session_id:session.id});if(startError){flash(startError.message);return}const ids=started.question_ids as string[];setQuestionIds(ids);setSession(started.session as Session);await loadQuestion(started.session as Session,ids,0)}else flash('Ready confirmed. Waiting for your friend. No timer has started.')};
  useEffect(()=>{if(!session||session.status!=='waiting'||!supabase)return;const timer=window.setInterval(()=>{void (async()=>{const {data}=await supabase!.rpc('arena_friend_status',{p_session_id:session.id});if(data?.opponent_forfeited){setSession(null);setQuestion(null);flash('Your friend forfeited the challenge.');return}if(!isInviteOwner){const {data:match}=await supabase!.from('arena_sessions').select('status,question_ids,track,question_count').eq('id',session.id).maybeSingle();if(match?.status==='in_progress'&&Array.isArray(match.question_ids)&&match.question_ids.length){const ids=match.question_ids as string[];const s={...session,status:'in_progress',current_index:0};setQuestionIds(ids);setSession(s);await loadQuestion(s,ids,0);return}}if(data?.both_ready){setOpponentReady(true);if(data.status==='waiting'&&isInviteOwner){const {data:started}=await supabase!.rpc('arena_friend_start',{p_session_id:session.id});if(started?.question_ids){const ids=started.question_ids as string[];const s=started.session as Session;setQuestionIds(ids);setSession(s);await loadQuestion(s,ids,0)}}}})()},2000);return()=>window.clearInterval(timer)},[session?.id,session?.status,loadQuestion,isInviteOwner,flash]);
  useEffect(()=>{if(!session||session.status!=='in_progress'||!supabase)return;const timer=window.setInterval(()=>{void supabase!.rpc('arena_friend_heartbeat',{p_session_id:session.id})},5000);return()=>window.clearInterval(timer)},[session?.id,session?.status]);
- useEffect(()=>{if(!session||session.status!=='in_progress'||mode!=='friends'||!supabase)return;let active=true;const check=async()=>{const {data,error}=await supabase!.rpc('arena_friend_status',{p_session_id:session.id});if(!active||error||!data)return;if(data.opponent_forfeited||data.status==='forfeited'){setSession(null);setQuestion(null);setQuestionIds([]);setResult({score:0,total:session.question_count,status:'opponent_forfeited'});flash('Your opponent forfeited the challenge. You win.')}else if(data.status==='completed'&&!question){setSession(null)}};const timer=window.setInterval(()=>{void check()},2000);void check();return()=>{active=false;window.clearInterval(timer)}},[session?.id,session?.status,session?.question_count,mode,question,flash]);
+ useEffect(()=>{
+  if(!session||session.status!=='in_progress'||mode!=='friends'||!supabase)return;
+  let active=true;
+  let busy=false;
+  const check=async()=>{
+   if(busy)return;
+   busy=true;
+   const {data,error}=await supabase!.rpc('arena_friend_round_state',{p_session_id:session.id});
+   if(!active){busy=false;return}
+   if(error){busy=false;return}
+   if(data?.status==='forfeited'){
+    setSession(null);setQuestion(null);setQuestionIds([]);
+    setResult({score:0,total:session.question_count,status:'opponent_forfeited'});
+    flash('Your opponent forfeited the challenge. You win.');
+   }else if(data?.status==='completed'){
+    setSession(null);setQuestion(null);setQuestionIds([]);
+    setResult({score:Number(data?.score??0),total:session.question_count,status:'completed'});
+   }else{
+    const nextIndex=Number(data?.index??session.current_index);
+    const nextId=String(data?.question_id??'');
+    if(nextId&&nextIndex!==session.current_index&&question?.id!==nextId){
+     await loadQuestion(session,questionIds,nextIndex,Number(data?.remaining_seconds??50));
+    }
+   }
+   busy=false;
+  };
+  const timer=window.setInterval(()=>{void check()},750);
+  void check();
+  return()=>{active=false;window.clearInterval(timer)};
+},[session?.id,session?.status,session?.question_count,session?.current_index,mode,question?.id,questionIds,loadQuestion,flash]);
  const cancelFriend=async()=>{if(!supabase||!session)return;const {error}=await supabase.rpc('arena_friend_forfeit',{p_session_id:session.id});if(error)flash(error.message);else{setSession(null);setQuestion(null);flash('Challenge forfeited. Your friend wins.')}};
  const copyInvite=async()=>{try{await navigator.clipboard.writeText(inviteUrl);flash('Challenge link copied.')}catch{flash(inviteUrl)}};
  const deadline=new Date(now);const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',hour:'2-digit',hourCycle:'h23'}).format(deadline));

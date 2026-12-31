@@ -1,25 +1,23 @@
-# FixIt Arena rewards — replacement patch
+# FixIt Arena — final Friend Forfeit settlement correction
 
-Target branch: `feature/fixit-arena`
-Migration: `20261231230000_fixit_arena_rewards_stages_1_to_5.sql`
+This migration is an additive final correction to the existing Arena reward migrations.
 
-This replacement is based on the supplied branch archive, not on an assumed frontend or schema.
+## Covers
+- Creator cancels a waiting challenge before an opponent joins: any stake actually held is returned.
+- Either participant cancels a waiting challenge after one or both stakes have been held: all held stakes are returned.
+- A participant manually forfeits an in-progress match: the remaining participant receives the full 10.00 ledger credit (their own stake returned plus the opponent's stake).
+- `arena_friend_status()` detects an inactive opponent and calls the same settlement function, rather than only setting `forfeited=true`.
+- A missing `last_seen_at` falls back to readiness, match start, or session creation time for inactivity detection.
+- Advisory/session row locks and unique ledger idempotency keys prevent duplicate settlement.
 
-## Included corrections
-- Keeps the existing `fixit_user_qualifying_points(uuid)` bigint function contract intact. Adds a separate decimal helper for the qualifying badge total.
-- Uses `numeric(14,2)` for the shared points ledger and qualifying badge award snapshot.
-- Adds an idempotency-key unique index for Arena ledger transactions.
-- Removes the duplicate stake-function definition.
-- Serialises stake requests per user and requires both 5.00-point stakes to be held before a friend match can start.
-- Uses the server-owned `arena_sessions.shared_round_index` for friend rounds; the round advances only after both answers are recorded.
-- Calls friend settlement after both participants submit the final answer.
-- Connects the frontend to stake locking and the friend-answer RPC; daily challenge calls remain on the daily RPC.
-- Displays Arena-earned points separately in the existing profile reward summary, using a field-specific formatter.
+## Apply order
+Keep the existing migrations in this order:
+1. `20261231230000_fixit_arena_rewards_stages_1_to_5.sql`
+2. `20261231235900_fixit_arena_six_findings_correction.sql`
+3. `20261231235930_fixit_arena_friend_forfeit_stake_settlement.sql`
+4. `20261231235945_fixit_arena_final_forfeit_settlement.sql`
 
-## Important validation boundary
-This is a source patch for the feature branch. It has not been applied to Supabase production and has not been committed or pushed to GitHub.
+This migration replaces `arena_friend_forfeit()` and `arena_friend_status()` and adds a private-by-permission helper `arena_friend_settle_forfeit()`. It does not change frontend calls or the existing RPC signatures.
 
-The annual pool settlement path in the original Stage 1–5 SQL still requires a full database-level test before production use. In particular, verify payout crediting, exact-cent reconciliation, state-scoped ranking, and the scheduled New Year execution against the live schema. Do not treat this migration as production-ready until those tests pass.
-
-## Apply
-Extract the files into the root of `feature/fixit-arena`, replacing the matching files. Review `git diff` and run the project CI/build before committing.
+## Safety
+Do not apply to production until the preceding migrations have been reviewed and applied in order in a disposable/staging database. Verify the expected tables and columns exist, then test waiting cancellation with zero, one and two held stakes, manual in-progress forfeiture, automatic inactivity forfeiture, and repeated calls. No production database changes are made by creating this patch.

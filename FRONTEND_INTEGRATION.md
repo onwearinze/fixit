@@ -1,7 +1,9 @@
 # Frontend integration
 
-The replacement `FixItArena.tsx` wires the friend flow to `arena_friend_hold_stake` before `arena_friend_ready`, and uses `arena_friend_submit_answer` for friend matches. Daily Challenge continues to use `arena_submit_answer` and `arena_present_question`.
+No frontend changes are required for this correction.
 
-The profile summary calls the existing `get_my_reward_summary()` RPC and displays `arena_points_earned` separately from the shared points balance.
+The existing frontend continues to call:
+- `arena_friend_forfeit(p_session_id)` for manual cancellation/forfeiture.
+- `arena_friend_status(p_session_id)` for opponent status polling.
 
-The database migration must be applied before this frontend is deployed. This patch does not deploy or apply migrations.
+Both RPCs now use the same server-side settlement routine. Automatic inactivity detection settles the escrow in the database before returning the opponent-forfeited status.
