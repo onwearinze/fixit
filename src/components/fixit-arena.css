@@ -408,3 +408,156 @@
     resize: vertical;
   }
 }
+
+/* FixIt Arena — Premium Period Performance Dashboard */
+
+.arena-console-rebuilt .arena-personal-stats {
+  margin: 18px 0;
+  padding: clamp(15px, 2.5vw, 24px);
+  border: 1px solid #a8d5b5;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f7fff8, #e4f4e8);
+  box-shadow: 0 10px 26px rgba(24, 86, 48, .09),
+              inset 0 1px 0 #fff;
+  color: #17432d;
+}
+
+.arena-console-rebuilt .arena-personal-stats h3 {
+  margin: 0 0 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #c4dfcb;
+  color: #174b30;
+  font-size: clamp(13px, 1.8vw, 17px);
+  font-weight: 950;
+  letter-spacing: .8px;
+}
+
+.arena-console-rebuilt .arena-period-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 24px;
+}
+
+.arena-console-rebuilt .arena-period-list > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #c0dfc8;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff, #edf8f0);
+  box-shadow: 0 4px 12px rgba(24, 86, 48, .055);
+}
+
+.arena-console-rebuilt .arena-period-list > div b {
+  grid-column: 1 / -1;
+  color: #39784c;
+  font-size: 11px;
+  font-weight: 950;
+  letter-spacing: .8px;
+}
+
+.arena-console-rebuilt .arena-period-list > div span {
+  margin: 0;
+  color: #175c36;
+  font-size: clamp(18px, 2.5vw, 25px);
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-console-rebuilt .arena-period-list > div small {
+  align-self: end;
+  justify-self: end;
+  padding: 5px 8px;
+  border: 1px solid #c4e3cc;
+  border-radius: 20px;
+  background: #e4f5e8;
+  color: #39784c;
+  font-size: 9px;
+  font-weight: 750;
+  opacity: 1;
+  text-align: right;
+}
+
+.arena-console-rebuilt .arena-personal-stats > p {
+  padding: 15px;
+  border: 1px dashed #a9cfb3;
+  border-radius: 12px;
+  color: #587661;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Personal best records */
+
+.arena-console-rebuilt .arena-personal-stats
+.arena-period-list:last-child > div {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px;
+}
+
+.arena-console-rebuilt .arena-personal-stats
+.arena-period-list:last-child > div::before {
+  content: "★";
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e2c66b;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #fff4c5, #f3dc85);
+  color: #916b12;
+  font-size: 17px;
+}
+
+.arena-console-rebuilt .arena-personal-stats
+.arena-period-list:last-child > div b {
+  grid-column: auto;
+  align-self: center;
+  color: #315d3e;
+  font-size: 10px;
+}
+
+.arena-console-rebuilt .arena-personal-stats
+.arena-period-list:last-child > div span {
+  color: #175c36;
+  font-size: clamp(13px, 1.8vw, 17px);
+}
+
+.arena-console-rebuilt .arena-personal-stats
+.arena-period-list:last-child > div small {
+  grid-column: 2 / -1;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #718777;
+  font-size: 10px;
+}
+
+/* Mobile layout */
+
+@media (max-width: 520px) {
+  .arena-console-rebuilt .arena-personal-stats {
+    padding: 13px;
+    border-radius: 16px;
+  }
+
+  .arena-console-rebuilt .arena-period-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .arena-console-rebuilt .arena-period-list > div {
+    padding: 12px;
+  }
+
+  .arena-console-rebuilt .arena-period-list > div span {
+    font-size: 21px;
+  }
+}
+
