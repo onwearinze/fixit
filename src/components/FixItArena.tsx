@@ -28,7 +28,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
  const [friendAvailableCount,setFriendAvailableCount]=useState(0);
  const [answer,setAnswer]=useState<string|null>(null);
  const [answerFeedback,setAnswerFeedback]=useState<{correct:boolean;correctAnswer?:string}|null>(null);
- const [result,setResult]=useState<{score:number;total:number;status:string}|null>(null);
+ const [result,setResult]=useState<{score:number;total:number;status:string;outcome?:'won'|'lost'|'draw';speed?:'faster'|'slower'|'same_time'}|null>(null);
  const [dailyCompletion,setDailyCompletion]=useState<{score:number;total:number}|null>(null);
  const invalidatedSessions=useRef(new Set<string>());
  const [opponentReady,setOpponentReady]=useState(false);
@@ -163,7 +163,13 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
   }
   if(mode==='friends'){
    const next=Number(data?.next_index??session.current_index);
-   if(data?.status==='completed'||data?.settled){setSession(null);setQuestion(null);setQuestionIds([]);clearInviteState();setResult({score:Number(data?.score??0),total:session.question_count,status:'completed'});void loadBoard();return}
+   if(data?.status==='completed'||data?.settled){
+    const {data:personal,error:personalError}=await supabase.rpc('arena_friend_personal_result',{p_session_id:session.id});
+    if(personalError||personal?.status!=='completed'){flash(personalError?.message||'Your match result is not ready. Please wait.');return}
+    setSession(null);setQuestion(null);setQuestionIds([]);clearInviteState();
+    setResult({score:Number(personal.score??0),total:Number(personal.total??session.question_count),status:'completed',outcome:personal.result,speed:personal.speed});
+    return;
+   }
    if(data?.round_complete){await new Promise(resolve=>window.setTimeout(resolve,1100));setSession({...session,current_index:next});await loadQuestion(session,questionIds,next,50,'friends')}
    return;
   }
@@ -251,8 +257,11 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
     setResult({score:0,total:session.question_count,status:'forfeited'});
     flash('The match ended by forfeiture. Your stake settlement has been processed.');
    }else if(data?.status==='completed'){
-    setSession(null);setQuestion(null);setQuestionIds([]);clearInviteState();
-    setResult({score:Number(data?.score??0),total:session.question_count,status:'completed'});
+    const {data:personal,error:personalError}=await supabase!.rpc('arena_friend_personal_result',{p_session_id:session.id});
+    if(!personalError&&personal?.status==='completed'){
+     setSession(null);setQuestion(null);setQuestionIds([]);clearInviteState();
+     setResult({score:Number(personal.score??0),total:Number(personal.total??session.question_count),status:'completed',outcome:personal.result,speed:personal.speed});
+    }
    }else{
     const nextIndex=Number(data?.index??session.current_index);
     const nextId=String(data?.question_id??'');
@@ -332,7 +341,7 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
 {answerFeedback&&<div className={`arena-answer-feedback ${answerFeedback.correct?'is-correct':'is-wrong'}`} role="status">{answerFeedback.correct?'Correct answer. Well done!':'That answer is incorrect.'}{answerFeedback.correctAnswer&& !answerFeedback.correct?` Correct answer: ${answerFeedback.correctAnswer}`:''}</div>}
 <p className="arena-footnote">{mode==='friends'&&answer!==null?'Answer recorded. Waiting for your opponent to finish this round.':'Unanswered questions score zero and advance automatically after 50 seconds.'}</p>
 {mode==='friends'&&answer===null&&<button className="arena-next-question" disabled={busy} onClick={()=>void submitAnswer(null,true)}>NEXT QUESTION <ArrowRight size={17}/></button>}
-{mode==='friends'&&<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel and forfeit match</button>}</div>:result?<div className="arena-result"><Medal size={34}/><h3>{result.status==='opponent_forfeited'?'You win — opponent forfeited':result.status==='forfeited'?'Challenge forfeited':'Challenge complete'}</h3><strong>{result.score} / {result.total}</strong><p>{result.status==='opponent_forfeited'?'Your opponent disconnected or cancelled after the match began.':result.status==='forfeited'?'This match has ended by forfeiture.':'Your score has been recorded.'}</p><button className="arena-console-primary" onClick={()=>setResult(null)}>Finish</button></div>:null}</div>}
+{mode==='friends'&&<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel and forfeit match</button>}</div>:result?<div className="arena-result"><Medal size={34}/><h3>{result.outcome==='won'?'Congratulations, YOU WON!':result.outcome==='draw'?"You tried, but it's A DRAW!":result.outcome==='lost'?(result.score>=10?'You tried, but YOU LOST!':'Not bad, but YOU LOST!'):result.status==='opponent_forfeited'?'You win — opponent forfeited':result.status==='forfeited'?'Challenge forfeited':'Challenge complete'}</h3><strong>{result.score} / {result.total}</strong>{result.outcome&&(result.speed==='faster'||result.speed==='slower')&&<p>{result.speed==='faster'?'You were faster.':'You were slower.'}</p>}{!result.outcome&&<p>{result.status==='opponent_forfeited'?'Your opponent disconnected or cancelled after the match began.':result.status==='forfeited'?'This match has ended by forfeiture.':'Your score has been recorded.'}</p>}<button className="arena-console-primary" onClick={()=>setResult(null)}>Finish</button></div>:null}</div>}
    <section className="arena-console-records" id="arena-console-records"><h3><span>▮▮▮</span> YOUR ARENA RECORDS</h3><div className="arena-console-record-grid"><article><img src="/assets/arena-console/arena-best-score.png" alt=""/><span>Best Score Ever</span><b>{consolePerformance.best_score}/15</b></article><article><img src="/assets/arena-console/arena-weekly-best-score.png" alt=""/><span>Weekly Best Ever</span><b>{consolePerformance.weekly_best_score}</b></article><article><img src="/assets/arena-console/arena-daily-challenge-streak.png" alt=""/><span>Current Daily Streak</span><b>{consolePerformance.current_streak} days</b></article><article><img src="/assets/arena-console/arena-longest-daily-streak.png" alt=""/><span>Longest Daily Streak</span><b>{consolePerformance.longest_streak} days</b></article></div><div className="arena-console-rank"><b>Your leaderboard positions</b><span>{personalRanks.national?`National #${personalRanks.national.position}`:'National —'}</span><span>{personalRanks.state?`${state} #${personalRanks.state.position}`:`${state} —`}</span><button onClick={()=>void loadPersonalStats()} aria-label="Refresh personal records"><RefreshCw size={15}/></button></div></section>
    <section className="arena-personal-stats" aria-label="Arena period performance">
     <h3>PERIOD PERFORMANCE</h3>
