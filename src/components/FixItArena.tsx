@@ -334,6 +334,24 @@ export function FixItArena({userId,state,verified,flash,view='arena',onNavigate}
 {mode==='friends'&&answer===null&&<button className="arena-next-question" disabled={busy} onClick={()=>void submitAnswer(null,true)}>NEXT QUESTION <ArrowRight size={17}/></button>}
 {mode==='friends'&&<button className="btn btn-outline" onClick={()=>void cancelFriend()}>Cancel and forfeit match</button>}</div>:result?<div className="arena-result"><Medal size={34}/><h3>{result.status==='opponent_forfeited'?'You win — opponent forfeited':result.status==='forfeited'?'Challenge forfeited':'Challenge complete'}</h3><strong>{result.score} / {result.total}</strong><p>{result.status==='opponent_forfeited'?'Your opponent disconnected or cancelled after the match began.':result.status==='forfeited'?'This match has ended by forfeiture.':'Your score has been recorded.'}</p><button className="arena-console-primary" onClick={()=>setResult(null)}>Finish</button></div>:null}</div>}
    <section className="arena-console-records" id="arena-console-records"><h3><span>▮▮▮</span> YOUR ARENA RECORDS</h3><div className="arena-console-record-grid"><article><img src="/assets/arena-console/arena-best-score.png" alt=""/><span>Best Score Ever</span><b>{consolePerformance.best_score}/15</b></article><article><img src="/assets/arena-console/arena-weekly-best-score.png" alt=""/><span>Weekly Best Ever</span><b>{consolePerformance.weekly_best_score}</b></article><article><img src="/assets/arena-console/arena-daily-challenge-streak.png" alt=""/><span>Current Daily Streak</span><b>{consolePerformance.current_streak} days</b></article><article><img src="/assets/arena-console/arena-longest-daily-streak.png" alt=""/><span>Longest Daily Streak</span><b>{consolePerformance.longest_streak} days</b></article></div><div className="arena-console-rank"><b>Your leaderboard positions</b><span>{personalRanks.national?`National #${personalRanks.national.position}`:'National —'}</span><span>{personalRanks.state?`${state} #${personalRanks.state.position}`:`${state} —`}</span><button onClick={()=>void loadPersonalStats()} aria-label="Refresh personal records"><RefreshCw size={15}/></button></div></section>
+   <section className="arena-personal-stats" aria-label="Arena period performance">
+    <h3>PERIOD PERFORMANCE</h3>
+    {personalStats.periods.length ? <div className="arena-period-list">
+     {personalStats.periods.map((period:any,index:number)=><div key={`${period.period_type}-${period.period_start}-${index}`}>
+      <b>{String(period.period_type||'').toUpperCase()}</b>
+      <span>{Number(period.total_score||0).toLocaleString('en-NG')} points</span>
+      <small>{Number(period.completed_days||0)} completed days</small>
+     </div>)}
+    </div> : <p>No period totals recorded yet.</p>}
+    <h3>PERSONAL BEST RECORDS</h3>
+    {personalStats.records.length ? <div className="arena-period-list">
+     {personalStats.records.map((record:any,index:number)=><div key={`${record.record_type}-${record.period_start}-${index}`}>
+      <b>{String(record.record_type||'').replace(/_/g,' ').toUpperCase()}</b>
+      <span>{Number(record.best_score||0).toLocaleString('en-NG')} points</span>
+      <small>{record.achieved_at ? new Date(record.achieved_at).toLocaleDateString('en-GB',{timeZone:'Africa/Lagos'}) : 'Date unavailable'}</small>
+     </div>)}
+    </div> : <p>No personal-best records recorded yet.</p>}
+   </section>
    <div className="arena-leave-footer"><span>Membership settings</span><button onClick={()=>void leave()}>Leave Arena</button></div>
   </div>}
  </section>;
