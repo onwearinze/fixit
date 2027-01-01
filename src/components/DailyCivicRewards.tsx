@@ -97,7 +97,7 @@ function StreakCard({title,days,longest,enabled,kind}:{title:string;days:number;
   <div className="dcr-streak-copy">
    <div className="dcr-streak-title-row"><b>{title}</b><span>{enabled?'ACTIVE':'PAUSED'}</span></div>
    <div className="dcr-streak-number">{days.toLocaleString()} <small>{days===1?'day':'days'}</small></div>
-   <p className="dcr-streak-description">{kind==='main'?'Claim the existing five daily points once per WAT day. Missing a WAT day resets it; no rollover or grace.':'Complete at least one qualifying civic action each WAT day. Multiple actions count as one day; missing a WAT day resets it.'}</p>
+   <p className="dcr-streak-description">{kind==='main'?'Claim the existing five daily points once per WAT day. Missing a WAT day resets it; no rollover or grace.':'Complete at least three qualifying Daily Civic Tasks each WAT day. Missing a WAT day resets the streak.'}</p>
    <div className="dcr-streak-meta">Longest: {longest.toLocaleString()} days · Next milestone: {enabled?`${next} days · +${milestoneReward(next)} points`:'paused'}</div>
    <div className="dcr-progress-track"><span style={{width:`${progress}%`}}/></div>
   </div>
