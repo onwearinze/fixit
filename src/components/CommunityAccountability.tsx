@@ -99,8 +99,8 @@ export function CommunityBadgeCollection({userId,localityVerified,flash}:{userId
   {loading&&<p className="fixit-badge-loading">Loading your badge collection…</p>}
   <div className="badge-nft-panel">
    <img src={`${import.meta.env.BASE_URL}assets/profile-ui/nft-emblem.png`} alt=""/>
-   <div><b>Claim your earned badges as NFTs</b><p>{nftEnabled?'Connect a Solana wallet to mint eligible badges on the Solana Devnet.':'NFT minting is prepared for Solana Devnet but remains locked until an administrator enables it.'}</p>{walletAddress&&<small>Connected wallet: {walletAddress.slice(0,4)}…{walletAddress.slice(-4)}</small>}</div>
-   <button type="button" className="btn btn-outline btn-small" disabled={!nftEnabled||!earned.length||mintBusy!==''} onClick={()=>void connectWallet()}>{walletAddress?'Wallet connected':nftEnabled?'Connect wallet':'Coming soon'}</button>
+   <div><b>NFT badge claims</b><p>{nftEnabled?'Connect a Solana wallet to mint eligible badges on the Solana Devnet.':'Your earned FixIt badges are securely stored in your account. NFT claiming is not yet enabled and will become available only when an administrator activates it.'}</p>{walletAddress&&<small>Connected wallet: {walletAddress.slice(0,4)}…{walletAddress.slice(-4)}</small>}</div>
+   <button type="button" className="btn btn-outline btn-small" disabled={!nftEnabled||!earned.length||mintBusy!==''} onClick={()=>void connectWallet()}>{walletAddress?'Wallet connected':nftEnabled?'Connect wallet':'Not enabled yet'}</button>
   </div>
   {Object.values(claims).filter((claim:any)=>claim.status==='minted').map((claim:any)=><p className="badge-nft-receipt" key={claim.badge}>{claim.badge} NFT · <a href={`https://explorer.solana.com/address/${claim.asset_address}?cluster=devnet`} target="_blank" rel="noreferrer">View on Solana Explorer</a></p>)}
  </section>
