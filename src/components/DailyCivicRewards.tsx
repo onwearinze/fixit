@@ -194,6 +194,7 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
  const [quizOpen,setQuizOpen]=useState(false);
  const [socialReady,setSocialReady]=useState<Record<string,boolean>>({});
  const socialTimers=useRef<Record<string,number>>({});
+ const socialResumeInFlight=useRef(false);
  const flashRef=useRef(flash);
  useEffect(()=>{flashRef.current=flash;},[flash]);
 
@@ -209,27 +210,67 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
  const recordProof=useCallback(async(taskKey:string,proofRef:string,details:any={})=>{if(!supabase)return;const args={p_task_key:taskKey,p_proof_ref:proofRef,p_details:details};const first=await supabase.rpc('record_daily_civic_task_proof',args);if(first.error){flashRef.current(first.error.message);return}await new Promise(resolve=>window.setTimeout(resolve,10000));const second=await supabase.rpc('record_daily_civic_task_proof',args);if(second.error)flashRef.current(second.error.message);else{flashRef.current('Task progress recorded.');await refresh()}},[userId,refresh]);
 
  useEffect(()=>{
-  let taskKey='';
-  try{taskKey=window.sessionStorage.getItem('fixit-social-follow-pending')||'';}catch{}
-  if(taskKey!=='follow_fixit_facebook'&&taskKey!=='follow_fixit_x')return;
-  const client=supabase;
-  if(!client)return;
-  let cancelled=false;
+  let disposed=false;
+
   const resume=async()=>{
-   const {error}=await client.rpc('record_daily_civic_task_proof',{
-    p_task_key:taskKey,p_proof_ref:taskKey,p_details:{action:'opened'}
-   });
-   if(error){flashRef.current(error.message);return;}
-   if(cancelled)return;
-   socialTimers.current[taskKey]=window.setTimeout(()=>{
-    if(!cancelled)setSocialReady(v=>({...v,[taskKey]:true}));
-    try{window.sessionStorage.removeItem('fixit-social-follow-pending');}catch{}
-    delete socialTimers.current[taskKey];
-   },10000);
+   if(!supabase||socialResumeInFlight.current)return;
+
+   let taskKey='';
+   try{
+    taskKey=window.sessionStorage.getItem('fixit-social-follow-pending')||'';
+   }catch{}
+
+   if(taskKey!=='follow_fixit_facebook'&&taskKey!=='follow_fixit_x')return;
+   if(socialTimers.current[taskKey]||socialReady[taskKey])return;
+
+   socialResumeInFlight.current=true;
+   try{
+    const {error}=await supabase.rpc('record_daily_civic_task_proof',{
+     p_task_key:taskKey,
+     p_proof_ref:taskKey,
+     p_details:{action:'opened'}
+    });
+
+    if(error){
+     flashRef.current(error.message);
+     return;
+    }
+
+    if(disposed||socialTimers.current[taskKey])return;
+
+    socialTimers.current[taskKey]=window.setTimeout(()=>{
+     if(!disposed){
+      setSocialReady(v=>({...v,[taskKey]:true}));
+      try{
+       if(window.sessionStorage.getItem('fixit-social-follow-pending')===taskKey){
+        window.sessionStorage.removeItem('fixit-social-follow-pending');
+       }
+      }catch{}
+     }
+     delete socialTimers.current[taskKey];
+    },10000);
+   }finally{
+    socialResumeInFlight.current=false;
+   }
   };
+
+  const handlePageShow=()=>{void resume();};
+  const handleVisibilityChange=()=>{
+   if(document.visibilityState==='visible')void resume();
+  };
+
   void resume();
-  return()=>{cancelled=true;};
- },[]);
+  window.addEventListener('pageshow',handlePageShow);
+  document.addEventListener('visibilitychange',handleVisibilityChange);
+
+  return()=>{
+   disposed=true;
+   window.removeEventListener('pageshow',handlePageShow);
+   document.removeEventListener('visibilitychange',handleVisibilityChange);
+   Object.values(socialTimers.current).forEach(timer=>window.clearTimeout(timer));
+   socialTimers.current={};
+  };
+ },[socialReady]);
 
  useEffect(()=>{void refresh();},[refresh]);
  useEffect(()=>{
