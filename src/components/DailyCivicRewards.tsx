@@ -36,7 +36,12 @@ const taskAssets:Record<string,string>={
  update_gender:'daily-tasks/update-gender.png',
  add_date_of_birth:'daily-tasks/date-of-birth.png',
  vote_in_poll:'daily-tasks/vote-poll.png',
- open_impact_tracker:'daily-tasks/explore.png',view_state_leaderboard:'daily-tasks/explore.png',read_verified_report:'daily-tasks/report-vote.png',read_report_status_history:'daily-tasks/report-vote.png',filter_explore_category:'daily-tasks/explore.png',read_poll_scope:'daily-tasks/share-poll.png',view_voted_poll_results:'daily-tasks/share-poll.png',ask_fix_question:'daily-tasks/video-guide.png',read_privacy_policy:'daily-tasks/complete-guide.png',read_evidence_upload_guide:'daily-tasks/complete-guide.png',review_points_activity:'daily-tasks/main-streak.png',civic_safety_quiz:'daily-tasks/video-guide.png'
+ open_impact_tracker:'daily-tasks/explore.png',view_state_leaderboard:'daily-tasks/explore.png',read_verified_report:'daily-tasks/report-vote.png',read_report_status_history:'daily-tasks/report-vote.png',filter_explore_category:'daily-tasks/explore.png',read_poll_scope:'daily-tasks/share-poll.png',view_voted_poll_results:'daily-tasks/share-poll.png',ask_fix_question:'daily-tasks/video-guide.png',read_privacy_policy:'daily-tasks/complete-guide.png',read_evidence_upload_guide:'daily-tasks/complete-guide.png',review_points_activity:'daily-tasks/main-streak.png',civic_safety_quiz:'daily-tasks/video-guide.png',
+ join_fixit_arena:'daily-tasks/join-fixit-arena.png',play_daily_challenge:'daily-tasks/play-daily-challenge.png',
+ challenge_a_friend:'daily-tasks/challenge-a-friend.png',score_ten_daily:'daily-tasks/score-ten-in-daily.png',
+ score_ten_friends:'daily-tasks/score-ten-in-friends.png',win_friends_challenge:'daily-tasks/win-friends-challenge.png',
+ follow_fixit_facebook:'daily-tasks/follow-on-facebook.png',follow_fixit_x:'daily-tasks/follow-on-x.png',
+ finish_daily_under_8m:'daily-tasks/finish-daily-under-8m.png'
 };
 const taskDestinations:Record<string,Destination>={
  referral_registration:'profile',
@@ -56,7 +61,9 @@ const taskDestinations:Record<string,Destination>={
  get_locality_verified:'profile',
  update_gender:'profile',
  add_date_of_birth:'profile',
- vote_in_poll:'voting',open_impact_tracker:'impact',view_state_leaderboard:'leaderboard',read_verified_report:'explore',read_report_status_history:'explore',filter_explore_category:'explore',read_poll_scope:'voting',view_voted_poll_results:'voting',ask_fix_question:'home',read_privacy_policy:'privacy',read_evidence_upload_guide:'completeguide',review_points_activity:'profile',civic_safety_quiz:'home'
+ vote_in_poll:'voting',open_impact_tracker:'impact',view_state_leaderboard:'leaderboard',read_verified_report:'explore',read_report_status_history:'explore',filter_explore_category:'explore',read_poll_scope:'voting',view_voted_poll_results:'voting',ask_fix_question:'home',read_privacy_policy:'privacy',read_evidence_upload_guide:'completeguide',review_points_activity:'profile',civic_safety_quiz:'home',join_fixit_arena:'leaderboard',play_daily_challenge:'leaderboard',
+ challenge_a_friend:'leaderboard',score_ten_daily:'leaderboard',score_ten_friends:'leaderboard',
+ win_friends_challenge:'leaderboard',finish_daily_under_8m:'leaderboard'
 };
 const taskActionLabels:Record<string,string>={
  referral_registration:'Open referrals',
@@ -76,10 +83,27 @@ const taskActionLabels:Record<string,string>={
  get_locality_verified:'Verify locality',
  update_gender:'Update gender',
  add_date_of_birth:'Add date of birth',
- vote_in_poll:'Vote in a poll',open_impact_tracker:'Open Impact tracker',view_state_leaderboard:'View state leaderboard',read_verified_report:'Read a verified report',read_report_status_history:'Check report status history',filter_explore_category:'Filter Explore by category',read_poll_scope:'Read poll scope and closing date',view_voted_poll_results:'View results of a poll you voted in',ask_fix_question:'Ask Fix a question about FixIt',read_privacy_policy:'Read Privacy policy',read_evidence_upload_guide:'Read evidence-upload safety guide',review_points_activity:'Review recent points activity',civic_safety_quiz:'Take Civic Safety Quiz'
+ vote_in_poll:'Vote in a poll',open_impact_tracker:'Open Impact tracker',view_state_leaderboard:'View state leaderboard',read_verified_report:'Read a verified report',read_report_status_history:'Check report status history',filter_explore_category:'Filter Explore by category',read_poll_scope:'Read poll scope and closing date',view_voted_poll_results:'View results of a poll you voted in',ask_fix_question:'Ask Fix a question about FixIt',read_privacy_policy:'Read Privacy policy',read_evidence_upload_guide:'Read evidence-upload safety guide',review_points_activity:'Review recent points activity',civic_safety_quiz:'Take Civic Safety Quiz',join_fixit_arena:'Open FixIt Arena',
+ play_daily_challenge:'Play Daily Challenge',challenge_a_friend:'Challenge a friend',
+ score_ten_daily:'Play Daily Challenge',score_ten_friends:'Play Friends Challenge',
+ win_friends_challenge:'Play Friends Challenge',follow_fixit_facebook:'Follow on Facebook',
+ follow_fixit_x:'Follow on X',finish_daily_under_8m:'Play Daily Challenge'
 };
-const taskDescriptions:Record<string,string>={watch_video_guide:'Stay on the How it works page for at least 30 seconds. Video playback is not checked.'};
-const taskTitles:Record<string,string>={watch_video_guide:'Watch video for 30 seconds',open_impact_tracker:'Open the Impact tracker',view_state_leaderboard:'View your state leaderboard',read_verified_report:'Read a verified report',read_report_status_history:'Check a report’s status history',filter_explore_category:'Filter Explore by category',read_poll_scope:'Read a poll’s scope and closing date',view_voted_poll_results:'View results for a poll you voted in',ask_fix_question:'Ask Fix a question about FixIt',read_privacy_policy:'Read the Privacy policy',read_evidence_upload_guide:'Read the evidence-upload safety chapter',review_points_activity:'Review recent points activity',civic_safety_quiz:'Complete the Civic Safety Quiz'};
+const taskDescriptions:Record<string,string>={
+ join_fixit_arena:'Join FixIt Arena to unlock its challenges.',play_daily_challenge:'Complete today’s Daily Challenge.',
+ challenge_a_friend:'Start a Friends Challenge match. It does not need to finish.',
+ score_ten_daily:'Score at least 10 points in your one Daily Challenge attempt.',
+ score_ten_friends:'Score at least 10 points in a Friends Challenge. Multiple attempts count.',
+ win_friends_challenge:'Win a Friends Challenge match.',
+ follow_fixit_facebook:'Follow FixIt on Facebook, then confirm in the app after 10 seconds.',
+ follow_fixit_x:'Follow FixIt on X, then confirm in the app after 10 seconds.',
+ finish_daily_under_8m:'Complete the Daily Challenge in less than 8 minutes.',
+ watch_video_guide:'Stay on the How it works page for at least 30 seconds. Video playback is not checked.'};
+const taskTitles:Record<string,string>={
+ join_fixit_arena:'Join FixIt Arena',play_daily_challenge:'Play Daily Challenge',challenge_a_friend:'Challenge a Friend',
+ score_ten_daily:'Score 10+ in Daily',score_ten_friends:'Score 10+ in Friends',win_friends_challenge:'Win Friends Challenge',
+ follow_fixit_facebook:'Follow FixIt on Facebook',follow_fixit_x:'Follow FixIt on X',finish_daily_under_8m:'Finish Daily Under 8m',
+ watch_video_guide:'Watch video for 30 seconds',open_impact_tracker:'Open the Impact tracker',view_state_leaderboard:'View your state leaderboard',read_verified_report:'Read a verified report',read_report_status_history:'Check a report’s status history',filter_explore_category:'Filter Explore by category',read_poll_scope:'Read a poll’s scope and closing date',view_voted_poll_results:'View results for a poll you voted in',ask_fix_question:'Ask Fix a question about FixIt',read_privacy_policy:'Read the Privacy policy',read_evidence_upload_guide:'Read the evidence-upload safety chapter',review_points_activity:'Review recent points activity',civic_safety_quiz:'Complete the Civic Safety Quiz'};
 const taskAccents=['#f59e0b','#f97316','#14b8a6','#8b5cf6','#22c55e','#a855f7','#0ea5e9','#3b82f6','#ec4899','#f59e0b','#06b6d4','#2563eb','#ef4444','#8b5cf6','#16a34a','#d946ef','#f97316','#0ea5e9'];
 
 function nextMilestone(days:number){
@@ -135,10 +159,41 @@ function CivicSafetyQuiz({onClose,onDone}:{onClose:()=>void;onDone:()=>void}){
   </>:<p>{error||'Loading quiz…'}</p>}
  </section></div>
 }
+
+const socialPages: Record<string, string> = {
+  follow_fixit_facebook: 'https://www.facebook.com/fixit9ja.org',
+  follow_fixit_x: 'https://x.com/letsfixit9ja',
+};
+
 export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{userId:string|null;onNavigate:(tab:Destination)=>void;flash:(message:string)=>void;showTasks?:boolean}){
  const [progress,setProgress]=useState<RewardProgress|null>(null);
+ const startSocialFollow=async(taskKey:string)=>{
+  if(!supabase)return;
+  const page=socialPages[taskKey];
+  if(!page)return;
+  const {error}=await supabase.rpc('record_daily_civic_task_proof',{
+   p_task_key:taskKey,p_proof_ref:taskKey,p_details:{action:'opened'}
+  });
+  if(error){flashRef.current(error.message);return;}
+  try{window.sessionStorage.setItem('fixit-social-follow-pending',taskKey);}catch{}
+  window.location.assign(page);
+ };
+
+ const confirmSocialFollow=async(taskKey:string)=>{
+  if(!supabase||!socialReady[taskKey])return;
+  const {error}=await supabase.rpc('record_daily_civic_task_proof',{
+   p_task_key:taskKey,p_proof_ref:taskKey,p_details:{action:'confirm'}
+  });
+  if(error){flashRef.current(error.message);return;}
+  setSocialReady(v=>({...v,[taskKey]:false}));
+  flashRef.current('Follow confirmation recorded.');
+  await refresh();
+ };
+
  const [loading,setLoading]=useState(false);
  const [quizOpen,setQuizOpen]=useState(false);
+ const [socialReady,setSocialReady]=useState<Record<string,boolean>>({});
+ const socialTimers=useRef<Record<string,number>>({});
  const flashRef=useRef(flash);
  useEffect(()=>{flashRef.current=flash;},[flash]);
 
@@ -151,7 +206,30 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
   setLoading(false);
  },[userId]);
 
- const recordProof=useCallback(async(taskKey:string,proofRef:string,details:any={})=>{if(!supabase)return;const args={p_task_key:taskKey,p_proof_ref:proofRef,p_details:details};const first=await supabase.rpc('record_daily_civic_task_proof',args);if(first.error){flashRef.current(first.error.message);return}await new Promise(resolve=>window.setTimeout(resolve,8200));const second=await supabase.rpc('record_daily_civic_task_proof',args);if(second.error)flashRef.current(second.error.message);else{flashRef.current('Task progress recorded.');await refresh()}},[userId,refresh]);
+ const recordProof=useCallback(async(taskKey:string,proofRef:string,details:any={})=>{if(!supabase)return;const args={p_task_key:taskKey,p_proof_ref:proofRef,p_details:details};const first=await supabase.rpc('record_daily_civic_task_proof',args);if(first.error){flashRef.current(first.error.message);return}await new Promise(resolve=>window.setTimeout(resolve,10000));const second=await supabase.rpc('record_daily_civic_task_proof',args);if(second.error)flashRef.current(second.error.message);else{flashRef.current('Task progress recorded.');await refresh()}},[userId,refresh]);
+
+ useEffect(()=>{
+  let taskKey='';
+  try{taskKey=window.sessionStorage.getItem('fixit-social-follow-pending')||'';}catch{}
+  if(taskKey!=='follow_fixit_facebook'&&taskKey!=='follow_fixit_x')return;
+  const client=supabase;
+  if(!client)return;
+  let cancelled=false;
+  const resume=async()=>{
+   const {error}=await client.rpc('record_daily_civic_task_proof',{
+    p_task_key:taskKey,p_proof_ref:taskKey,p_details:{action:'opened'}
+   });
+   if(error){flashRef.current(error.message);return;}
+   if(cancelled)return;
+   socialTimers.current[taskKey]=window.setTimeout(()=>{
+    if(!cancelled)setSocialReady(v=>({...v,[taskKey]:true}));
+    try{window.sessionStorage.removeItem('fixit-social-follow-pending');}catch{}
+    delete socialTimers.current[taskKey];
+   },10000);
+  };
+  void resume();
+  return()=>{cancelled=true;};
+ },[]);
 
  useEffect(()=>{void refresh();},[refresh]);
  useEffect(()=>{
@@ -189,8 +267,12 @@ export function DailyCivicRewards({userId,onNavigate,flash,showTasks=true}:{user
       {(progress.daily_tasks?.tasks||[]).map((task,index)=><article className={`dcr-task-card task-${index+1} ${task.completed?'is-complete':''}`} key={task.key} style={{'--task-accent':taskAccents[index%taskAccents.length]} as CSSProperties}>
        <div className="dcr-task-icon"><img src={asset(taskAssets[task.key]||'rewards/daily-task-icon.png')} alt=""/></div>
        <div className="dcr-task-copy"><b>{taskTitles[task.key]||task.title}</b><p>{taskDescriptions[task.key]||task.description}</p><small>{task.completed?`Completed · +${task.points_awarded} points`:'Not completed yet'}</small>
+        {!task.completed&&(task.key==='follow_fixit_facebook'||task.key==='follow_fixit_x')&&<div className="dcr-task-social">
+                <button type="button" className="dcr-task-action" onClick={()=>void startSocialFollow(task.key)}>Open page <ArrowUpRight size={14}/></button>
+                <button type="button" className="dcr-task-action" disabled={!socialReady[task.key]} onClick={()=>void confirmSocialFollow(task.key)}>I’ve followed FixIt</button>
+              </div>}
         {!task.completed&&task.key==='civic_safety_quiz'&&<button type="button" className="dcr-task-action" onClick={()=>setQuizOpen(true)}>Start quiz <ArrowUpRight size={14}/></button>}
-        {!task.completed&&taskDestinations[task.key]&&task.key!=='civic_safety_quiz'&&<button type="button" className="dcr-task-action" onClick={async()=>{if(task.key==='watch_video_guide'){try{window.sessionStorage.setItem('fixit-daily-guide-visit','1')}catch{}onNavigate('howitworks');return;}onNavigate(taskDestinations[task.key]);if(task.key==='ask_fix_question'){window.dispatchEvent(new Event('fixit-open-fix-assistant'));return;}if(!supabase)return;let ref=task.key,details:any={};if(task.key==='view_state_leaderboard')ref='state';if(task.key==='filter_explore_category')window.dispatchEvent(new Event('fixit-filter-explore-category'));if(task.key==='read_verified_report'){const {data}=await supabase.from('needs').select('id').in('status',['verified','verified_qualified']).limit(1).maybeSingle();if(!data){ref='fallback:verified-report-guide';onNavigate('completeguide')}else{ref=data.id;window.dispatchEvent(new CustomEvent('fixit-open-report-detail',{detail:{reportId:data.id}}))}}else if(task.key==='read_report_status_history'){const {data}=await supabase.from('needs').select('id').limit(1).maybeSingle();if(!data){ref='fallback:report-status-guide';onNavigate('completeguide')}else{ref=data.id;window.dispatchEvent(new CustomEvent('fixit-open-report-detail',{detail:{reportId:data.id}}))}}else if(task.key==='read_poll_scope'){const {data}=await supabase.from('voting_polls').select('id').eq('status','published').limit(1).maybeSingle();if(!data){ref='fallback:poll-scope-guide';onNavigate('completeguide')}else ref=data.id}else if(task.key==='view_voted_poll_results'){ref='';}else if(task.key==='filter_explore_category'){ref='Education'}await recordProof(task.key,ref,details);}}>{taskActionLabels[task.key]||'Open'} <ArrowUpRight size={14}/></button>}
+        {!task.completed&&taskDestinations[task.key]&&task.key!=='civic_safety_quiz'&&<button type="button" className="dcr-task-action" onClick={async()=>{if(['join_fixit_arena','play_daily_challenge','challenge_a_friend','score_ten_daily','score_ten_friends','win_friends_challenge','finish_daily_under_8m'].includes(task.key)){window.dispatchEvent(new Event('fixit-open-arena'));return;}if(task.key==='watch_video_guide'){try{window.sessionStorage.setItem('fixit-daily-guide-visit','1')}catch{}onNavigate('howitworks');return;}onNavigate(taskDestinations[task.key]);if(task.key==='ask_fix_question'){window.dispatchEvent(new Event('fixit-open-fix-assistant'));return;}if(!supabase)return;let ref=task.key,details:any={};if(task.key==='view_state_leaderboard')ref='state';if(task.key==='filter_explore_category')window.dispatchEvent(new Event('fixit-filter-explore-category'));if(task.key==='read_verified_report'){const {data}=await supabase.from('needs').select('id').in('status',['verified','verified_qualified']).limit(1).maybeSingle();if(!data){ref='fallback:verified-report-guide';onNavigate('completeguide')}else{ref=data.id;window.dispatchEvent(new CustomEvent('fixit-open-report-detail',{detail:{reportId:data.id}}))}}else if(task.key==='read_report_status_history'){const {data}=await supabase.from('needs').select('id').limit(1).maybeSingle();if(!data){ref='fallback:report-status-guide';onNavigate('completeguide')}else{ref=data.id;window.dispatchEvent(new CustomEvent('fixit-open-report-detail',{detail:{reportId:data.id}}))}}else if(task.key==='read_poll_scope'){const {data}=await supabase.from('voting_polls').select('id').eq('status','published').limit(1).maybeSingle();if(!data){ref='fallback:poll-scope-guide';onNavigate('completeguide')}else ref=data.id}else if(task.key==='view_voted_poll_results'){ref='';}else if(task.key==='filter_explore_category'){ref='Education'}await recordProof(task.key,ref,details);}}>{taskActionLabels[task.key]||'Open'} <ArrowUpRight size={14}/></button>}
        </div>
        <div className="dcr-task-check">{task.completed?<img src={asset('rewards/task-complete-icon.png')} alt="Completed"/>:<span aria-label="Not completed"/>}</div>
       </article>)}
