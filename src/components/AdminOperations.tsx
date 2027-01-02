@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '../lib/supabase';
-import {fixitPrompt} from '../lib/dialogs';
+import {fixitPrompt,fixitConfirm,fixitAlert} from '../lib/dialogs';
 import type {Need,Profile} from '../types';
 
 type Props={needs:Need[];profile:Profile|null;flash:(s:string)=>void;refresh:()=>void};
@@ -18,11 +18,11 @@ export function AdminOperations({needs,profile,flash,refresh}:Props){
  }),[needs,query,state,lga,status,from,to]);
  useEffect(()=>{if(!isAdmin||!supabase)return;let live=true;supabase.from('admin_security_alerts').select('*').order('created_at',{ascending:false}).limit(50).then(({data,error})=>{if(!live)return;if(error)setAlertError(error.message);else setAlerts(data||[])});return()=>{live=false}},[isAdmin]);
  function toggle(id:string){setSelected(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id])}
- async function bulkUpdate(){if(!supabase||!isAdmin||!selected.length)return;if(!window.confirm(`Change ${selected.length} selected report(s) to “${label(target)}”?`))return;setBusy(true);let ok=0;const failed:string[]=[];for(const id of selected){const patch:any={status:target};if(target==='verified'){patch.verification_score=85;patch.verified_at=new Date().toISOString();patch.verified_by=profile!.id}else if(target==='rejected'){patch.verification_score=0;patch.verified_at=null;patch.verified_by=null}const {error}=await supabase.from('needs').update(patch).eq('id',id);if(error)failed.push(id);else ok++}setBusy(false);setSelected([]);flash(`${ok} report(s) updated.${failed.length?` ${failed.length} failed; review permissions and retry.`:''}`);refresh()}
+ async function bulkUpdate(){if(!supabase||!isAdmin||!selected.length)return;if(!await fixitConfirm(`Change ${selected.length} selected report(s) to “${label(target)}”?`))return;setBusy(true);let ok=0;const failed:string[]=[];for(const id of selected){const patch:any={status:target};if(target==='verified'){patch.verification_score=85;patch.verified_at=new Date().toISOString();patch.verified_by=profile!.id}else if(target==='rejected'){patch.verification_score=0;patch.verified_at=null;patch.verified_by=null}const {error}=await supabase.from('needs').update(patch).eq('id',id);if(error)failed.push(id);else ok++}setBusy(false);setSelected([]);flash(`${ok} report(s) updated.${failed.length?` ${failed.length} failed; review permissions and retry.`:''}`);refresh()}
  async function resolveAlert(id:string){if(!supabase||!isAdmin)return;const reviewedAt=new Date().toISOString();const {error}=await supabase.from('admin_security_alerts').update({status:'reviewed',reviewed_at:reviewedAt,reviewed_by:profile!.id}).eq('id',id).eq('status','open');if(error)flash('Could not mark alert reviewed: '+error.message);else setAlerts(a=>a.map(x=>x.id===id?{...x,status:'reviewed',reviewed_at:reviewedAt,reviewed_by:profile!.id}:x))}
  async function deleteReport(n:Need){
   if(!supabase||!isAdmin||busy)return;
-  if(!window.confirm(`Permanently delete “${n.title}” and its votes, challenges and milestones? Reports linked to interventions or government referrals cannot be deleted.`))return;
+  if(!await fixitConfirm(`Permanently delete “${n.title}” and its votes, challenges and milestones? Reports linked to interventions or government referrals cannot be deleted.`))return;
   const reason=await fixitPrompt('Add an optional reason for deleting this report.', '', {title:'Delete report',label:'Reason (optional)',multiline:true})||null;
   setBusy(true);
   const {data,error}=await supabase.rpc('delete_need_admin',{p_need_id:n.id,p_reason:reason});

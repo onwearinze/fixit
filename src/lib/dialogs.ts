@@ -63,3 +63,123 @@ export function fixitPrompt(message:string,defaultValue='',options:FixItPromptOp
   requestAnimationFrame(()=>field.focus());
  });
 }
+
+
+/** Accessible in-page confirmation dialog. */
+export function fixitConfirm(
+ message: string,
+ options: { title?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean } = {}
+): Promise<boolean> {
+ return fixitDecision(message, options.title || 'Please confirm', options.confirmLabel || 'Confirm', options.cancelLabel || 'Cancel', true, options.danger === true);
+}
+
+/** Accessible in-page message dialog. */
+export function fixitAlert(message: string, title = 'FixIt'): Promise<void> {
+ return fixitDecision(message, title, 'OK', '', false, false).then(() => undefined);
+}
+
+function fixitDecision(
+ message: string,
+ titleText: string,
+ confirmText: string,
+ cancelText: string,
+ hasCancel: boolean,
+ danger: boolean
+): Promise<boolean> {
+ return new Promise(resolve => {
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const id = `fixit-dialog-${++dialogSequence}`;
+  const previousOverflow = document.body.style.overflow;
+  const overlay = document.createElement('div');
+  overlay.className = 'fixit-dialog-backdrop';
+  overlay.setAttribute('role', 'presentation');
+
+  const dialog = document.createElement('section');
+  dialog.className = 'fixit-dialog';
+  dialog.id = id;
+  dialog.tabIndex = -1;
+  dialog.setAttribute('role', 'alertdialog');
+  dialog.setAttribute('aria-modal', 'true');
+
+  const heading = document.createElement('h2');
+  heading.id = `${id}-title`;
+  heading.textContent = titleText;
+  dialog.setAttribute('aria-labelledby', heading.id);
+
+  const description = document.createElement('p');
+  description.id = `${id}-description`;
+  description.className = 'fixit-dialog-description';
+  description.textContent = message;
+  dialog.setAttribute('aria-describedby', description.id);
+
+  const actions = document.createElement('div');
+  actions.className = 'fixit-dialog-actions';
+
+  const confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+  confirm.textContent = confirmText;
+
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn btn-outline';
+  cancel.textContent = cancelText;
+
+  if (hasCancel) actions.append(cancel, confirm);
+  else actions.append(confirm);
+
+  dialog.append(heading, description, actions);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+
+  let finished = false;
+  const finish = (value: boolean) => {
+   if (finished) return;
+   finished = true;
+   document.removeEventListener('keydown', onKey, true);
+   overlay.remove();
+   document.body.style.overflow = previousOverflow;
+   resolve(value);
+   requestAnimationFrame(() => opener?.isConnected && opener.focus());
+  };
+
+  const focusable = () => Array.from(
+   dialog.querySelectorAll<HTMLElement>('button:not([disabled]),[tabindex]:not([tabindex="-1"])')
+  ).filter(node => !node.hidden);
+
+  const onKey = (event: KeyboardEvent) => {
+   if (event.key === 'Escape') {
+    event.preventDefault();
+    finish(false);
+    return;
+   }
+   if (event.key === 'Tab') {
+    const nodes = focusable();
+    if (!nodes.length) {
+     event.preventDefault();
+     dialog.focus();
+     return;
+    }
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    const active = document.activeElement;
+    if (!dialog.contains(active)) {
+     event.preventDefault();
+     (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && active === first) {
+     event.preventDefault();
+     last.focus();
+    } else if (!event.shiftKey && active === last) {
+     event.preventDefault();
+     first.focus();
+    }
+   }
+  };
+
+  confirm.addEventListener('click', () => finish(true));
+  if (hasCancel) cancel.addEventListener('click', () => finish(false));
+  document.addEventListener('keydown', onKey, true);
+  requestAnimationFrame(() => (hasCancel ? cancel : confirm).focus());
+ });
+}
