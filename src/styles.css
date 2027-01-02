@@ -1390,3 +1390,33 @@ button.admin-metric{font:inherit;text-align:left;width:100%;cursor:pointer;backg
   color: #ffffff;
   text-decoration: underline;
 }
+
+/* Footer social links */
+.footer-links a.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #d5f3df;
+  font-size: 10px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.footer-links a.footer-social-link svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  fill: currentColor;
+  flex: 0 0 15px;
+}
+.footer-links a.footer-social-link:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.footer-links a.footer-social-x svg {
+  width: 14px;
+  height: 14px;
+  flex-basis: 14px;
+}
+.theme-dark .footer-links a.footer-social-link {
+  color: #c5d9cb;
+}
